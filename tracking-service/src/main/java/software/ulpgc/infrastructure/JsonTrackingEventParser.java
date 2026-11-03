@@ -12,7 +12,7 @@ public class JsonTrackingEventParser implements TrackingEventParser {
     public TrackingEvent parse(String input) {
         return new TrackingEvent(
                 Instant.now(),
-                new Building(),
+                new Building("123", "facultad"),
                 new Employee("Nombre", "Apellidos", "Puesto"),
                 TrackingEvent.Type.In
         );
