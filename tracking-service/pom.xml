@@ -20,6 +20,11 @@
             <version>2.15.0</version>
             <scope>compile</scope>
         </dependency>
+        <dependency>
+            <groupId>org.apache.activemq</groupId>
+            <artifactId>activemq-client</artifactId>
+            <version>5.18.3</version> <!-- O la versión acorde a tu broker -->
+        </dependency>
     </dependencies>
 
 </project>
