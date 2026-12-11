@@ -1,0 +1,11 @@
+# Line endings normalized to LF in the repository (avoids LF/CRLF warnings and false diffs between Windows and Linux/Mac)
+* text=auto eol=lf
+
+# Windows scripts with CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binaries
+*.jar binary
+*.db  binary
+*.png binary
