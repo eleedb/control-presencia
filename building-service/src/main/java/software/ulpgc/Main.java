@@ -1,17 +1,37 @@
 package software.ulpgc;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-public class Main {
-    static void main() {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        IO.println(String.format("Hello and welcome!"));
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import software.ulpgc.architecture.control.BuildingCatalog;
+import software.ulpgc.architecture.model.Building;
+import software.ulpgc.common.config.ConfigurationLoader;
+import software.ulpgc.common.http.RestServer;
+import software.ulpgc.infrastructure.BuildingServiceConfiguration;
+import software.ulpgc.infrastructure.http.BuildingApi;
+import software.ulpgc.infrastructure.persistence.SqliteBuildingRepository;
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            IO.println("i = " + i);
-        }
+/**
+ * building-service: REST API for buildings.
+ * This class only creates the objects and wires them together; settings live in {@code configuration.json}.
+ */
+public class Main {
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
+
+    public static void main(String[] args) throws Exception {
+        BuildingServiceConfiguration config = ConfigurationLoader.load("building-service", BuildingServiceConfiguration.class);
+        BuildingCatalog catalog = new BuildingCatalog(SqliteBuildingRepository.open(config.databaseFile()));
+        createSampleBuilding(catalog);
+
+        RestServer server = new RestServer(config.port());
+        new BuildingApi(catalog).register(server);
+        server.start();
+        Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
+        log.info("building-service escuchando en http://localhost:{}/buildings", config.port());
+    }
+
+    private static void createSampleBuilding(BuildingCatalog catalog) {
+        if (!catalog.list().isEmpty()) return;
+        catalog.create(new Building("B1", "Edificio de Informática", "Campus de Tafira", true));
+        log.info("Creado edificio de ejemplo: B1");
     }
 }
