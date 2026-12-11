@@ -2,8 +2,9 @@ package software.ulpgc.architecture.model;
 
 import java.time.Instant;
 
-public record TrackingEvent(Instant ts, Building building, Employee employee, Type type) implements Event {
+/** An already validated attendance record, ready to be published. */
+public record TrackingEvent(Instant ts, Building building, Employee employee, Type type) {
     public enum Type {
-        In, Out
+        IN, OUT
     }
 }
