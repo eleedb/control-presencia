@@ -1,0 +1,7 @@
+{
+  "port": 8082,
+  "database-file": "employees.db",
+  "broker-url": "tcp://localhost:61616",
+  "broker-entries-queue": "attendance.entries",
+  "broker-exits-queue": "attendance.exits"
+}
