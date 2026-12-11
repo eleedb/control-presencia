@@ -1,6 +1,13 @@
 {
-  "broker-url": "....",
-  "broker-token": ".....",
-  "employee-service-url": "....",
-  "building-service-url": "...."
+  "broker-url": "tcp://localhost:61616",
+  "broker-entries-queue": "attendance.entries",
+  "broker-exits-queue": "attendance.exits",
+  "employee-service-url": "http://localhost:8082",
+  "building-service-url": "http://localhost:8081",
+  "port": 8080,
+  "public-url": "",
+  "code-secret": "cambia-este-secreto",
+  "code-period-seconds": 30,
+  "form-minutes": 3,
+  "building-id": "B1"
 }
