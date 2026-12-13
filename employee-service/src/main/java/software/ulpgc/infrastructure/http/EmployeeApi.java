@@ -17,6 +17,7 @@ import software.ulpgc.common.http.Response;
 import software.ulpgc.common.http.RestServer;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
@@ -36,6 +37,7 @@ import static software.ulpgc.common.http.Response.*;
  * GET    /employees/{id}/attendance     -> attendance history            (employee-console, employee-admin)
  * GET    /employees/{id}/score          -> points, level and detail      (employee-console, employee-admin)
  * POST   /employees/{id}/attendance/check -> {type, ts} => {accepted, message}   (tracking-service)
+ * GET    /employees/{id}/presence?from&amp;to -> presence and hours of a period  (employee-admin)
  * GET    /changes                       -> modifications, newest first   (employee-admin)
  * GET    /ranking                       -> ranking by points             (employee-admin, employee-console)
  * GET    /scoring                       -> points and level rules        (employee-console)
@@ -112,9 +114,10 @@ public class EmployeeApi {
               .get("/scoring", r -> ok(scoring));
     }
 
-    /** Check of a record before publishing it and change log. */
+    /** Check of a record before publishing it, presence and change log. */
     private void registerSupervisionRoutes(RestServer server) {
         server.post("/employees/{id}/attendance/check", this::check)
+              .get("/employees/{id}/presence", r -> ok(scoreBoard.presence(r.param("id"), date(r, "from"), date(r, "to"))))
               .get("/changes", r -> ok(changes.latest()));
     }
 
@@ -138,6 +141,12 @@ public class EmployeeApi {
         if (request.type() == null || request.ts() == null) throw new InvalidDataException("Indica el tipo y la hora del fichaje");
         Decision decision = registry.check(new AttendanceRecord(r.param("id"), "", "", request.ts(), request.type()));
         return ok(Map.of("accepted", decision.accepted(), "message", decision.message()));
+    }
+
+    /** The date in the query, or null if it is missing. */
+    private static LocalDate date(Request r, String name) {
+        String value = r.query().get(name);
+        return value == null || value.isBlank() ? null : LocalDate.parse(value);
     }
 
     private Response authenticate(Request r) {
