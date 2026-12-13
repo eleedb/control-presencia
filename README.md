@@ -72,7 +72,7 @@ ve el usuario, en **español**.
 2. Abre la carpeta raíz en IntelliJ como proyecto Maven (o *Reload* en el panel Maven) y ejecuta los `Main`
    en este orden:
    1. `building-service`: crea el edificio de ejemplo **B1**.
-   2. `employee-service`: crea el empleado de ejemplo **E001 / PIN 1234**.
+   2. `employee-service`: crea el empleado de ejemplo **E001 / PIN 1234** y cuatro [horarios de ejemplo](#horarios-de-ejemplo).
    3. `tracking-service`: abre la ventana de los QR.
    4. `building-admin`, `employee-admin` y `employee-console` cuando los necesites.
 3. Escanea un QR con el móvil (conectado **a la misma red Wi-Fi** que el ordenador) o pulsa
@@ -166,6 +166,29 @@ Un empleado o grupo no puede tener dos asignaciones el mismo día, y no se puede
 asignaciones. Como siempre queda el horario base, ningún empleado puede quedarse sin horario. Las guardias de momento
 solo existen en el dominio: no se guardan ni afectan a los puntos.
 
+### El caso del hospital
+
+Un hospital trabaja las 24 horas, y eso se cubre con los **horarios rotatorios con turnos de noche**:
+
+- **Rotación**: un horario `ROTATING` repite un ciclo de mañanas, tardes, noches y descansos que no tiene por qué durar
+  una semana. Con el horario de ejemplo `HOSPITAL`, cuatro grupos asignados con dos días de diferencia en la fecha de
+  inicio cubren las 24 horas: cada día hay uno de mañana, uno de tarde, uno de noche y uno descansando.
+- **Noches**: un turno de 22:00 a 08:00 empieza un día y termina al siguiente. Puntúa entero en el día en que empieza.
+- **Descanso**: no se puede crear un horario en el que una noche se solape con el turno del día siguiente.
+
+### Horarios de ejemplo
+
+El employee-service los crea al arrancar si todavía no hay ningún horario (`SampleSchedules`):
+
+| Id | Caso | Turnos | Ciclo |
+|---|---|---|---|
+| `OFICINA` | Oficina, turno corrido | M 08:00-15:00 | Semanal, de lunes a viernes: `M M M M M - -` |
+| `RESTAURANTE` | Restaurante, turno partido | P 12:00-16:00 y 20:00-00:00 | Semanal, de miércoles a domingo: `- - P P P P P` |
+| `HOSPITAL` | Hospital, turnos de mañana, tarde y noche | M 08:00-15:00, T 15:00-22:00, N 22:00-08:00 | Rotatorio de 8 días: `M M T T N N - -` |
+| `HOSPITAL-NOCHES` | Hospital, solo turno nocturno | N 22:00-08:00 | Rotatorio de 4 días: `N N - -` |
+
+Para usarlos, asígnalos a un empleado o a un grupo en la pestaña **Asignaciones** de employee-admin.
+
 ## Incidencias, presencia y cambios
 
 - **Incidencias** (`Incident`, pestaña *Incidencias*): justificadas o no. El tiempo justificado se quita de lo que había
@@ -205,7 +228,7 @@ Los errores se responden como `{"error": "mensaje"}` con 400 (datos no válidos)
 
 ## Tests
 
-`mvn test` desde la raíz ejecuta los 132 tests:
+`mvn test` desde la raíz ejecuta los 133 tests:
 
 | Módulo | Qué se prueba |
 |---|---|
