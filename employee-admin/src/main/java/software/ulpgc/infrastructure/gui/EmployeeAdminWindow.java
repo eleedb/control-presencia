@@ -2,57 +2,80 @@ package software.ulpgc.infrastructure.gui;
 
 import software.ulpgc.common.ui.BackgroundTask;
 import software.ulpgc.common.ui.Toolbar;
+import software.ulpgc.employee.client.model.Schedule;
 import software.ulpgc.employee.client.ports.AttendanceQueries;
 import software.ulpgc.employee.client.ports.EmployeeManagement;
+import software.ulpgc.employee.client.ports.Management;
+import software.ulpgc.infrastructure.gui.schedule.SchedulesTab;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
 
-/**
- * Administrator/manager view with two tabs: employee management ({@link EmployeesTab})
- * and points ranking ({@link RankingTable}).
- */
+/** Administrator/manager window: one tab for each thing that is managed or consulted. A tab reloads its data when it is chosen. */
 public class EmployeeAdminWindow {
     private final AttendanceQueries attendance;
     private final JFrame frame = new JFrame("Administración de empleados");
     private final JLabel status = new JLabel(" ");
-    private final EmployeesTab employeesTab;
+    private final JTabbedPane tabs = new JTabbedPane();
+    /** How each tab is reloaded, in the order of the tabs. */
+    private final List<Runnable> reloads = new ArrayList<>();
     private final RankingTable rankingTable = new RankingTable();
 
-    public EmployeeAdminWindow(EmployeeManagement employees, AttendanceQueries attendance) {
+    public EmployeeAdminWindow(EmployeeManagement employees, AttendanceQueries attendance, Management<Schedule> schedules) {
         this.attendance = attendance;
-        this.employeesTab = new EmployeesTab(employees, attendance, status, this::reload);
+        EmployeesTab employeesTab = new EmployeesTab(employees, attendance, status);
+        SchedulesTab schedulesTab = new SchedulesTab(schedules, status);
+
+        addTab("Empleados", employeesTab, employeesTab::reload);
+        addTab("Horarios", schedulesTab, schedulesTab::reload);
+        addTab("Ranking", rankingTab(), this::reloadRanking);
     }
 
     public void show() {
         SwingUtilities.invokeLater(() -> {
             build();
-            reload();
+            reloadSelectedTab();
         });
     }
 
+    private void addTab(String title, JPanel tab, Runnable reload) {
+        tabs.addTab(title, tab);
+        reloads.add(reload);
+    }
+
+    private JPanel rankingTab() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new Toolbar().button("Recargar", this::reloadRanking), BorderLayout.NORTH);
+        panel.add(rankingTable, BorderLayout.CENTER);
+        return panel;
+    }
+
     private void build() {
-        JPanel rankingTab = new JPanel(new BorderLayout());
-        rankingTab.add(new Toolbar().button("Recargar", this::reload), BorderLayout.NORTH);
-        rankingTab.add(rankingTable, BorderLayout.CENTER);
+        tabs.addChangeListener(e -> reloadSelectedTab());
+        status.setBorder(BorderFactory.createEmptyBorder(4, 8, 6, 8));
+        showFrame();
+    }
 
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Empleados", employeesTab);
-        tabs.addTab("Ranking", rankingTab);
-        tabs.addChangeListener(e -> reload());
-
+    private void showFrame() {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLayout(new BorderLayout());
         frame.add(tabs, BorderLayout.CENTER);
-        status.setBorder(BorderFactory.createEmptyBorder(4, 8, 6, 8));
         frame.add(status, BorderLayout.SOUTH);
         frame.setSize(1000, 560);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
 
-    private void reload() {
-        employeesTab.reload();
-        BackgroundTask.run(frame, status, attendance::ranking, rankingTable::show);
+    private void reloadSelectedTab() {
+        reloads.get(tabs.getSelectedIndex()).run();
+    }
+
+    private void reloadRanking() {
+        BackgroundTask.run(frame, status, attendance::ranking, ranking -> {
+            rankingTable.show(ranking);
+            status.setText(ranking.size() + " empleados activos");
+        });
     }
 }

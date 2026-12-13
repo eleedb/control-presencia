@@ -22,22 +22,19 @@ class EmployeesTab extends JPanel {
     private final EmployeeManagement employees;
     private final AttendanceQueries attendance;
     private final JLabel status;
-    private final Runnable onChange;
     private final EmployeeTable table = new EmployeeTable(this::showDetail);
 
-    /** @param onChange called after creating, updating or deleting an employee (to reload the data) */
-    EmployeesTab(EmployeeManagement employees, AttendanceQueries attendance, JLabel status, Runnable onChange) {
+    EmployeesTab(EmployeeManagement employees, AttendanceQueries attendance, JLabel status) {
         super(new BorderLayout());
         this.employees = employees;
         this.attendance = attendance;
         this.status = status;
-        this.onChange = onChange;
         add(new Toolbar()
                 .button("Nuevo", this::createEmployee)
                 .button("Editar", this::editEmployee)
                 .button("Eliminar", this::deleteEmployee)
                 .button("Ver asistencia y puntos", this::showDetail)
-                .button("Recargar", onChange), BorderLayout.NORTH);
+                .button("Recargar", this::reload), BorderLayout.NORTH);
         add(table, BorderLayout.CENTER);
     }
 
@@ -50,14 +47,14 @@ class EmployeesTab extends JPanel {
 
     private void createEmployee() {
         EmployeeDialog dialog = new EmployeeDialog(null);
-        if (dialog.ask(this, "Nuevo empleado")) call(() -> employees.create(dialog.value()), e -> onChange.run());
+        if (dialog.ask(this, "Nuevo empleado")) call(() -> employees.create(dialog.value()), e -> reload());
     }
 
     private void editEmployee() {
         Employee selected = table.selected();
         if (selected == null) return;
         EmployeeDialog dialog = new EmployeeDialog(selected);
-        if (dialog.ask(this, "Editar " + selected.fullName())) call(() -> employees.update(dialog.value()), e -> onChange.run());
+        if (dialog.ask(this, "Editar " + selected.fullName())) call(() -> employees.update(dialog.value()), e -> reload());
     }
 
     private void deleteEmployee() {
@@ -69,7 +66,7 @@ class EmployeesTab extends JPanel {
         if (answer == JOptionPane.YES_OPTION) call(() -> {
             employees.delete(selected.id());
             return null;
-        }, x -> onChange.run());
+        }, x -> reload());
     }
 
     private void showDetail() {
