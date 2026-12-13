@@ -12,6 +12,7 @@ import software.ulpgc.employee.client.ports.Management;
 import software.ulpgc.infrastructure.gui.schedule.AssignmentsTab;
 import software.ulpgc.infrastructure.gui.schedule.GroupsTab;
 import software.ulpgc.infrastructure.gui.schedule.IncidentsTab;
+import software.ulpgc.infrastructure.gui.schedule.PresenceTab;
 import software.ulpgc.infrastructure.gui.schedule.SchedulesTab;
 
 import javax.swing.*;
@@ -38,12 +39,14 @@ public class EmployeeAdminWindow {
         GroupsTab groupsTab = new GroupsTab(groups, employees, status);
         AssignmentsTab assignmentsTab = new AssignmentsTab(assignments, schedules, employees, groups, status);
         IncidentsTab incidentsTab = new IncidentsTab(incidents, employees, status);
+        PresenceTab presenceTab = new PresenceTab(attendance, employees, status);
 
         addTab("Empleados", employeesTab, employeesTab::reload);
         addTab("Horarios", schedulesTab, schedulesTab::reload);
         addTab("Grupos", groupsTab, groupsTab::reload);
         addTab("Asignaciones", assignmentsTab, assignmentsTab::reload);
         addTab("Incidencias", incidentsTab, incidentsTab::reload);
+        addTab("Presencia", presenceTab, presenceTab::reload);
         addTab("Ranking", rankingTab(), this::reloadRanking);
     }
 

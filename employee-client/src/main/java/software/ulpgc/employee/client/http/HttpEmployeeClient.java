@@ -6,6 +6,7 @@ import software.ulpgc.employee.client.ports.AttendanceQueries;
 import software.ulpgc.employee.client.ports.EmployeeAuthentication;
 import software.ulpgc.employee.client.ports.EmployeeManagement;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,6 +63,11 @@ public class HttpEmployeeClient implements EmployeeManagement, EmployeeAuthentic
     public List<AttendanceRecord> attendance(String employeeId) {
         AttendanceRecord[] records = client.get("/employees/" + encode(employeeId) + "/attendance", AttendanceRecord[].class);
         return records == null ? List.of() : List.of(records);
+    }
+
+    @Override
+    public PresenceReport presence(String employeeId, LocalDate from, LocalDate to) {
+        return client.get("/employees/" + encode(employeeId) + "/presence?from=" + from + "&to=" + to, PresenceReport.class);
     }
 
     @Override
