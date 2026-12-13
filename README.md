@@ -32,6 +32,12 @@ Cada módulo sigue una **arquitectura hexagonal (puertos y adaptadores)**:
 - `infrastructure`: implementaciones de los puertos (SQLite, HTTP, ActiveMQ, Swing).
 - `Main`: crea los objetos y los conecta (inyección de dependencias manual). No contiene lógica.
 
+![Diagrama UML de la arquitectura del sistema](docs/arquitectura.png)
+
+Clases principales del modelo:
+
+![Diagrama UML del modelo](docs/modelo.png)
+
 Decisiones principales:
 
 - **Errores de negocio tipados** (`NotFoundException`, `InvalidDataException`, `ConflictException` en `common`).
