@@ -82,7 +82,8 @@ class ScoreHeader extends JPanel {
         return "<html>Días trabajados: " + s.workedDays() + " &nbsp; Puntual: " + s.onTime()
                 + " &nbsp; Retrasos: " + s.lateArrivals() + " &nbsp; Faltas: " + s.absences()
                 + " &nbsp; Salidas anticipadas: " + s.earlyExits() + " &nbsp; Sin salida: " + s.missingExits()
-                + "<br>Horas extra: " + Formats.hours(s.overtimeMinutes())
+                + "<br>Horas trabajadas: " + Formats.hours(s.workedMinutes()) + " de " + Formats.hours(s.expectedMinutes()) + " esperadas"
+                + " &nbsp; Horas extra: " + Formats.hours(s.overtimeMinutes())
                 + " &nbsp; Jornadas extraordinarias: " + s.extraordinaryDays() + " (" + Formats.hours(s.extraordinaryMinutes()) + ")"
                 + " &nbsp; Racha actual: " + streak + "</html>";
     }

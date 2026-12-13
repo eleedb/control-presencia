@@ -39,7 +39,7 @@ public class ScoringRulesPanel extends JPanel {
     private static String formatedHtmlBody(Policy p, String levels) {
         return htmlBody().formatted(p.tolerance().toMinutes(), signed(p.onTimeEntry()),
                 signed(-p.pointsPerHour()), signed(p.fullDayExit()),
-                signed(-p.pointsPerHour()), signed(p.pointsPerHour()),
+                signed(-p.pointsPerHour()), signed(-p.pointsPerHour()), signed(p.pointsPerHour()),
                 signed(p.extraordinaryPointsPerHour()), signed(p.missingExit()),
                 signed(p.absence()), p.streakLength(), signed(p.streakBonus()), levels);
     }
@@ -55,13 +55,15 @@ public class ScoringRulesPanel extends JPanel {
                   <tr><td>Retraso</td><td><b>%s por hora</b></td></tr>
                   <tr><td>Salida a tu hora o más tarde</td><td><b>%s</b></td></tr>
                   <tr><td>Salida anticipada</td><td><b>%s por hora</b></td></tr>
+                  <tr><td>Horario partido: salir antes al descanso o volver tarde</td><td><b>%s por hora</b></td></tr>
                   <tr><td>Horas extra (entrar antes o salir después de tu horario)</td><td><b>%s por hora</b></td></tr>
                   <tr><td>Jornada extraordinaria (trabajar en día no laborable)</td><td><b>%s por hora</b></td></tr>
                   <tr><td>No fichar la salida</td><td><b>%s</b></td></tr>
                   <tr><td>Falta (no fichar la entrada en día laborable)</td><td><b>%s</b></td></tr>
                   <tr><td>Cada %d días puntuales seguidos</td><td><b>%s</b></td></tr>
                 </table>
-                <p>La puntuación nunca baja de 0.</p>
+                <p>Las vacaciones, bajas y permisos justificados no cuentan como falta ni rompen la racha.
+                La puntuación nunca baja de 0.</p>
                 <h2>Niveles</h2>
                 <p>%s</p>
                 </body></html>

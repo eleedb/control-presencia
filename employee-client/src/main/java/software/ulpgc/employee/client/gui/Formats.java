@@ -17,12 +17,13 @@ public final class Formats {
     private static final Map<Status, String> STATUS_LABELS = Map.of(
             Status.ON_TIME, "Puntual", Status.LATE, "Retraso", Status.ABSENT, "Falta",
             Status.INCOMPLETE, "Incompleto", Status.PENDING, "Pendiente",
-            Status.EXTRAORDINARY, "Extraordinaria", Status.NOT_WORKDAY, "No laborable");
+            Status.EXTRAORDINARY, "Extraordinaria", Status.NOT_WORKDAY, "No laborable",
+            Status.JUSTIFIED, "Justificado");
     private static final Map<Status, Color> STATUS_COLORS = Map.of(
             Status.ON_TIME, new Color(220, 245, 225), Status.LATE, new Color(255, 236, 200),
             Status.ABSENT, new Color(255, 215, 215), Status.INCOMPLETE, new Color(255, 245, 205),
             Status.PENDING, new Color(232, 238, 248), Status.EXTRAORDINARY, new Color(225, 230, 255),
-            Status.NOT_WORKDAY, new Color(240, 240, 240));
+            Status.NOT_WORKDAY, new Color(240, 240, 240), Status.JUSTIFIED, new Color(222, 240, 245));
     private static final Map<String, Color> LEVEL_COLORS = Map.of(
             "Bronce", new Color(176, 112, 56), "Plata", new Color(120, 130, 140),
             "Oro", new Color(202, 160, 20), "Platino", new Color(70, 150, 160),
