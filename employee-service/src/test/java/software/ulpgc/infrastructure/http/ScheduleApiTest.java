@@ -47,7 +47,7 @@ class ScheduleApiTest {
         var db = EmployeeSchema.open(dir.resolve("employees.db").toString());
         var catalog = new ScheduleCatalog(new SqliteScheduleRepository(db), new SqliteScheduleAssignmentRepository(db),
                 new ChangeLog(new SqliteChangeRepository(db), Clock.systemUTC()));
-        new ScheduleApi(catalog, null, null).register(server);
+        new ScheduleApi(catalog, null, null, null).register(server);
         server.start();
         client = new RestClient("http://localhost:" + server.port());
     }

@@ -11,6 +11,7 @@ import software.ulpgc.architecture.domain.control.EmployeeAuthenticator;
 import software.ulpgc.architecture.domain.control.EmployeeDirectory;
 import software.ulpgc.architecture.domain.control.PinCredentials;
 import software.ulpgc.architecture.domain.control.GroupCatalog;
+import software.ulpgc.architecture.domain.control.IncidentCatalog;
 import software.ulpgc.architecture.domain.control.ScoreBoard;
 import software.ulpgc.architecture.domain.control.ScheduleCatalog;
 import software.ulpgc.architecture.domain.control.scoring.ScoreCalculator;
@@ -79,12 +80,13 @@ public class Main {
         ScheduleCatalog scheduleCatalog = new ScheduleCatalog(schedules, assignments, changes);
         GroupCatalog groupCatalog = new GroupCatalog(groups, employees, assignments, changes);
         AssignmentCatalog assignmentCatalog = new AssignmentCatalog(assignments, schedules, employees, groups, changes);
+        IncidentCatalog incidentCatalog = new IncidentCatalog(incidents, employees);
 
         createSampleEmployee(directory);
 
         RestServer server = startServer(config,
                 new EmployeeApi(directory, authenticator, history, registry, scoreBoard, changes, policy),
-                new ScheduleApi(scheduleCatalog, groupCatalog, assignmentCatalog));
+                new ScheduleApi(scheduleCatalog, groupCatalog, assignmentCatalog, incidentCatalog));
         ActiveMQAttendanceListener listener = listenForAttendance(config, registry);
         closeOnShutdown(listener, server);
     }

@@ -54,7 +54,7 @@ class AssignmentApiTest {
         planner = new WorkPlanner(assignments, schedules, groups, new SqliteIncidentRepository(db), new WeekdayCalendar());
         var changes = new ChangeLog(new SqliteChangeRepository(db), java.time.Clock.systemUTC());
         new ScheduleApi(new ScheduleCatalog(schedules, assignments, changes), new GroupCatalog(groups, employees, assignments, changes),
-                new AssignmentCatalog(assignments, schedules, employees, groups, changes)).register(server);
+                new AssignmentCatalog(assignments, schedules, employees, groups, changes), null).register(server);
         server.start();
         client = new RestClient("http://localhost:" + server.port());
 
