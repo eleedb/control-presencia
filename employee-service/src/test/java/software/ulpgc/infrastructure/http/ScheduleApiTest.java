@@ -15,6 +15,7 @@ import software.ulpgc.common.error.InvalidDataException;
 import software.ulpgc.common.error.NotFoundException;
 import software.ulpgc.common.http.RestClient;
 import software.ulpgc.common.http.RestServer;
+import software.ulpgc.infrastructure.SampleSchedules;
 import software.ulpgc.infrastructure.persistence.EmployeeSchema;
 import software.ulpgc.infrastructure.persistence.SqliteChangeRepository;
 import software.ulpgc.infrastructure.persistence.SqliteScheduleAssignmentRepository;
@@ -36,6 +37,7 @@ class ScheduleApiTest {
 
     private final RestServer server = new RestServer(0);
     private RestClient client;
+    private ScheduleCatalog catalog;
     private final Schedule nights = new Schedule("N1", "Noches", Schedule.Type.ROTATING,
             List.of(new Shift("N", "Noche", List.of(
                     new TimeSlot(LocalTime.of(22, 0), LocalTime.of(2, 0)),
@@ -45,7 +47,7 @@ class ScheduleApiTest {
     @BeforeEach
     void start() throws IOException {
         var db = EmployeeSchema.open(dir.resolve("employees.db").toString());
-        var catalog = new ScheduleCatalog(new SqliteScheduleRepository(db), new SqliteScheduleAssignmentRepository(db),
+        catalog = new ScheduleCatalog(new SqliteScheduleRepository(db), new SqliteScheduleAssignmentRepository(db),
                 new ChangeLog(new SqliteChangeRepository(db), Clock.systemUTC()));
         new ScheduleApi(catalog, null, null, null).register(server);
         server.start();
@@ -68,6 +70,14 @@ class ScheduleApiTest {
 
         client.delete("/schedules/N1");
         assertThrows(NotFoundException.class, () -> client.delete("/schedules/N1"));
+    }
+
+    @Test
+    void los_horarios_de_ejemplo_se_crean_una_sola_vez() {
+        SampleSchedules.create(catalog);
+        SampleSchedules.create(catalog);
+        assertEquals(List.of("HOSPITAL", "HOSPITAL-NOCHES", "OFICINA", "RESTAURANTE"),
+                catalog.list().stream().map(Schedule::id).sorted().toList());
     }
 
     @Test

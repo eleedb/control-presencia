@@ -29,6 +29,7 @@ import software.ulpgc.common.config.ConfigurationLoader;
 import software.ulpgc.common.http.RestServer;
 import software.ulpgc.common.persistence.Database;
 import software.ulpgc.infrastructure.EmployeeServiceConfiguration;
+import software.ulpgc.infrastructure.SampleSchedules;
 import software.ulpgc.infrastructure.crypto.Sha256PinHasher;
 import software.ulpgc.infrastructure.http.EmployeeApi;
 import software.ulpgc.infrastructure.http.ScheduleApi;
@@ -83,6 +84,7 @@ public class Main {
         IncidentCatalog incidentCatalog = new IncidentCatalog(incidents, employees);
 
         createSampleEmployee(directory);
+        SampleSchedules.create(scheduleCatalog);
 
         RestServer server = startServer(config,
                 new EmployeeApi(directory, authenticator, history, registry, scoreBoard, changes, policy),
