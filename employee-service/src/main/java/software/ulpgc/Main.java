@@ -29,6 +29,7 @@ import software.ulpgc.common.config.ConfigurationLoader;
 import software.ulpgc.common.http.RestServer;
 import software.ulpgc.common.persistence.Database;
 import software.ulpgc.infrastructure.EmployeeServiceConfiguration;
+import software.ulpgc.infrastructure.SampleEmployees;
 import software.ulpgc.infrastructure.SampleSchedules;
 import software.ulpgc.infrastructure.crypto.Sha256PinHasher;
 import software.ulpgc.infrastructure.http.EmployeeApi;
@@ -48,6 +49,7 @@ import software.ulpgc.infrastructure.persistence.SqliteScheduleRepository;
 import javax.jms.JMSException;
 import java.io.IOException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
@@ -85,6 +87,7 @@ public class Main {
 
         createSampleEmployee(directory);
         SampleSchedules.create(scheduleCatalog);
+        new SampleEmployees(directory, scheduleCatalog, assignmentCatalog).create(LocalDate.now(clock));
 
         RestServer server = startServer(config,
                 new EmployeeApi(directory, authenticator, history, registry, scoreBoard, changes, policy),
