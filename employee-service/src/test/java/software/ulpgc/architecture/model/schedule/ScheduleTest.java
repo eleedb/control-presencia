@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,6 +43,21 @@ class ScheduleTest {
     }
 
     @Test
+    void la_asignacion_fija_el_primer_dia_de_la_rotacion_y_su_periodo() {
+        ScheduleAssignment teamA = assignment(Assignee.group("A"), MONDAY, MONDAY.plusDays(9));
+        ScheduleAssignment ana = assignment(Assignee.employee("E1"), MONDAY.plusDays(1), null);
+
+        assertEquals(morning, teamA.shiftOn(MONDAY, rotation).orElseThrow());
+        assertEquals(night, teamA.shiftOn(MONDAY.plusDays(2), rotation).orElseThrow());
+        assertTrue(teamA.shiftOn(MONDAY.plusDays(3), rotation).isEmpty());
+        assertEquals(morning, teamA.shiftOn(MONDAY.plusDays(5), rotation).orElseThrow());
+        assertFalse(teamA.includes(MONDAY.minusDays(1)));
+        assertFalse(teamA.includes(MONDAY.plusDays(10)));
+        assertEquals(morning, ana.shiftOn(MONDAY.plusDays(1), rotation).orElseThrow());
+        assertEquals(morning, ana.shiftOn(MONDAY.plusDays(501), rotation).orElseThrow());
+    }
+
+    @Test
     void rechaza_tramos_y_turnos_incoherentes() {
         assertInvalid(() -> slot("08:00-08:00"));
         assertInvalid(() -> shift("X"));
@@ -67,8 +83,27 @@ class ScheduleTest {
         assertDoesNotThrow(() -> schedule(Schedule.Type.ROTATING, List.of("N", "M"))); // ends just when the next one starts
     }
 
+    @Test
+    void guardias_incidencias_y_grupos() {
+        LocalDateTime saturday = MONDAY.plusDays(5).atTime(8, 0);
+        OnCallDuty duty = new OnCallDuty("G1", "E1", OnCallDuty.Type.REACHABLE, saturday, saturday.plusDays(2));
+        assertEquals(Duration.ofHours(48), duty.duration());
+
+        Incident doctor = new Incident("I1", "E1", Incident.Type.PERMIT, true, MONDAY.atTime(10, 0), MONDAY.atTime(12, 0), null);
+        assertTrue(doctor.affects(morning.on(MONDAY).getFirst()));
+        assertFalse(doctor.affects(afternoon.on(MONDAY).getFirst()));
+        assertInvalid(() -> new Incident("I1", "E1", null, true, saturday, saturday.plusDays(1), ""));
+
+        assertTrue(new EmployeeGroup("A", "Equipo A", Set.of("E1")).includes("E1"));
+        assertInvalid(() -> assignment(Assignee.employee("E1"), MONDAY, MONDAY.minusDays(1)));
+    }
+
     private Schedule schedule(Schedule.Type type, List<String> days) {
         return new Schedule("R", "R", type, List.of(morning, night), days);
+    }
+
+    private static ScheduleAssignment assignment(Assignee assignee, LocalDate from, LocalDate to) {
+        return new ScheduleAssignment("A1", "R", assignee, from, to);
     }
 
     private static Shift shift(String code, String... slots) {
