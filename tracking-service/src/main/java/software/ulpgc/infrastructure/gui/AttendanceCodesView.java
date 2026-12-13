@@ -47,12 +47,20 @@ class AttendanceCodesView extends JPanel {
         Instant now = clock.instant();
         AttendanceCode in = codes.current(building.id(), TrackingEvent.Type.IN, now);
         AttendanceCode out = codes.current(building.id(), TrackingEvent.Type.OUT, now);
-        long left = Math.max(0, Duration.between(now, in.validUntil()).toSeconds());
+        refreshCountdown(Duration.between(now, in.validUntil()));
+        refreshCodes(in, out);
+    }
+
+    private void refreshCountdown(Duration remaining) {
+        long left = Math.max(0, remaining.toSeconds());
         countdown.setMaximum((int) codes.period().toSeconds());
         countdown.setValue((int) left);
         countdown.setString("El código cambia en " + left + " s");
+    }
 
-        String key = building.id() + in.code() + out.code();
+    /** Redraws the QR codes only if they are not the ones already shown. */
+    private void refreshCodes(AttendanceCode in, AttendanceCode out) {
+        String key = in.buildingId() + in.code() + out.code();
         if (key.equals(shownKey)) return;
         shownKey = key;
         inPanel.show(in.code(), urlFor(in));

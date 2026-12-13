@@ -18,17 +18,8 @@ class QrCodePanel extends JPanel {
         renderer = new QrCodeRenderer(size);
         setBorder(BorderFactory.createLineBorder(color, 4));
         add(header(title, color), BorderLayout.NORTH);
-
-        image.setHorizontalAlignment(SwingConstants.CENTER);
-        image.setPreferredSize(new Dimension(size + 20, size + 20));
-        add(image, BorderLayout.CENTER);
-
-        JPanel south = new JPanel(new BorderLayout());
-        code.setFont(new Font(Font.MONOSPACED, Font.BOLD, 18));
-        south.add(code, BorderLayout.CENTER);
-        open.addActionListener(e -> browse());
-        south.add(open, BorderLayout.SOUTH);
-        add(south, BorderLayout.SOUTH);
+        add(qrImage(size), BorderLayout.CENTER);
+        add(footer(), BorderLayout.SOUTH);
     }
 
     void show(String attendanceCode, String url) {
@@ -54,6 +45,21 @@ class QrCodePanel extends JPanel {
         header.setFont(header.getFont().deriveFont(Font.BOLD, 26f));
         header.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
         return header;
+    }
+
+    private JLabel qrImage(int size) {
+        image.setHorizontalAlignment(SwingConstants.CENTER);
+        image.setPreferredSize(new Dimension(size + 20, size + 20));
+        return image;
+    }
+
+    private JPanel footer() {
+        code.setFont(new Font(Font.MONOSPACED, Font.BOLD, 18));
+        open.addActionListener(e -> browse());
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.add(code, BorderLayout.CENTER);
+        footer.add(open, BorderLayout.SOUTH);
+        return footer;
     }
 
     private void browse() {

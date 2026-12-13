@@ -25,13 +25,17 @@ public class QrCodeRenderer {
         try {
             BitMatrix m = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size,
                     Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M, EncodeHintType.MARGIN, 1));
-            BufferedImage img = new BufferedImage(m.getWidth(), m.getHeight(), BufferedImage.TYPE_INT_RGB);
-            for (int x = 0; x < m.getWidth(); x++)
-                for (int y = 0; y < m.getHeight(); y++)
-                    img.setRGB(x, y, m.get(x, y) ? BLACK : WHITE);
-            return img;
+            return toImage(m);
         } catch (WriterException e) {
             throw new IllegalArgumentException("No se puede generar el QR de: " + text, e);
         }
+    }
+
+    private static BufferedImage toImage(BitMatrix m) {
+        BufferedImage img = new BufferedImage(m.getWidth(), m.getHeight(), BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < m.getWidth(); x++)
+            for (int y = 0; y < m.getHeight(); y++)
+                img.setRGB(x, y, m.get(x, y) ? BLACK : WHITE);
+        return img;
     }
 }

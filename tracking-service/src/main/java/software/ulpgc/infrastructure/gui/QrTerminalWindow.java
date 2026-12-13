@@ -42,25 +42,37 @@ public class QrTerminalWindow {
     }
 
     private void build() {
-        JPanel top = new JPanel(new BorderLayout(10, 0));
-        JLabel title = new JLabel("Escanea el código para fichar");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
-        top.add(title, BorderLayout.WEST);
-        top.add(selector, BorderLayout.EAST);
+        JPanel top = buildTopPanel();
+        JPanel content = buildContentPanel(top);
+        showFrame(content);
+    }
 
-        JPanel content = new JPanel(new BorderLayout(10, 10));
-        content.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
-        content.add(top, BorderLayout.NORTH);
-        content.add(codesView, BorderLayout.CENTER);
-        status.setForeground(Color.DARK_GRAY);
-        content.add(status, BorderLayout.SOUTH);
-
+    private void showFrame(JPanel content) {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(content);
         frame.pack();
         frame.setMinimumSize(new Dimension(760, 560));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    private JPanel buildContentPanel(JPanel top) {
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        content.add(top, BorderLayout.NORTH);
+        content.add(codesView, BorderLayout.CENTER);
+        status.setForeground(Color.DARK_GRAY);
+        content.add(status, BorderLayout.SOUTH);
+        return content;
+    }
+
+    private JPanel buildTopPanel() {
+        JPanel top = new JPanel(new BorderLayout(10, 0));
+        JLabel title = new JLabel("Escanea el código para fichar");
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
+        top.add(title, BorderLayout.WEST);
+        top.add(selector, BorderLayout.EAST);
+        return top;
     }
 
     private void loadBuildings() {
