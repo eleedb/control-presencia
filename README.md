@@ -39,8 +39,8 @@ Decisiones principales:
   en la misma excepción en el cliente.
 - **Contrato de mensajería único** (`AttendanceMessage` en `common`): el tracking-service y el employee-service
   usan la misma clase, así que un cambio en el formato no compila si no se adapta en los dos lados.
-- **Reglas de puntos extensibles** (abierto/cerrado): cada regla es una clase `ScoringRule` y los días laborables
-  los decide un `WorkCalendar`. Para añadir una regla o festivos no hay que tocar `ScoreCalculator`.
+- **Reglas de puntos extensibles** (abierto/cerrado): cada regla es una clase `ScoringRule` y lo que hay que trabajar cada
+  día lo decide un `WorkPlan`. Para añadir una regla o festivos no hay que tocar `ScoreCalculator`.
 - **Reglas publicadas** (`GET /scoring`): la consola del empleado genera la pantalla "Cómo se puntúa" a partir de
   ellas, en vez de tener el texto copiado.
 - **Tiempo inyectado** (`Clock`) en todos los casos de uso, para poder probarlos con fechas fijas.
@@ -107,8 +107,9 @@ Las bases de datos `.db` se crean en el directorio de trabajo con el que se lanz
 ## Sistema de puntos
 
 Los puntos se **recalculan siempre a partir del historial** (`ScoreCalculator`), así que si cambias las reglas
-(`scoring/rules`) o los valores (`ScoringPolicy`) también se aplican al pasado. El horario laboral es de
-**8:00 a 14:00, de lunes a viernes** (se puede cambiar por empleado en employee-admin). Se cuenta desde la
+(`scoring/rules`) o los valores (`ScoringPolicy`) también se aplican al pasado, igual que si cambias un horario o una
+asignación. Sin un horario asignado, el horario laboral es de **8:00 a 14:00, de lunes a viernes** (se puede cambiar
+por empleado en employee-admin). Se cuenta desde la
 fecha de alta del empleado.
 
 El tiempo se puntúa **por minutos, de forma proporcional**. Una hora de retraso resta lo mismo que suma una hora
@@ -123,14 +124,64 @@ fuera del horario.
 | No fichar la salida | −3 | `ExitRule` |
 | **Horas extra** en día laborable (entrar antes de las 8:00 o salir después de las 14:00) | +10 por hora | `OvertimeRule` |
 | **Jornada extraordinaria** (trabajar en día no laborable) | +20 por hora | `ExtraordinaryShiftRule` |
+| Horario partido: salir antes al descanso o volver tarde (más de 5 min) | −10 por hora | `BreakRule` |
 | Falta (día laborable sin entrada) | −20 | `AbsenceRule` |
 | Cada 5 días puntuales seguidos (racha) | +20 | `StreakBonusRule` |
 
 Ejemplo: entrar a las 9:00 y salir a las 15:00 da −10 (1 h de retraso) + 10 (1 h extra) + 5 (salida a su hora) = **+5**.
+Un turno partido puntúa como un solo día y trabajar durante el descanso no suma horas extra. Un turno que pasa de
+medianoche puntúa en el día en que empieza, y los fichajes de la madrugada se asignan a él (`AttendanceTimeline`).
 Una jornada extraordinaria sin fichaje de salida no puntúa, y los días no laborables nunca cuentan como falta ni
 rompen la racha.
 
 La puntuación nunca baja de 0. Niveles: **Bronce** (0) → **Plata** (100) → **Oro** (250) → **Platino** (500) → **Diamante** (1000).
+
+## Horarios
+
+El modelo está en `employee-service`, en `architecture/model/schedule`:
+
+| Entidad | Clase | Qué representa |
+|---|---|---|
+| Tramo | `TimeSlot` | Periodo continuo de trabajo. Si la hora de fin es anterior a la de inicio, termina al día siguiente (22:00-06:00). |
+| Turno | `Shift` | Trabajo de un día: un tramo (corrido) o varios (partido). |
+| Horario | `Schedule` | Sus turnos y el ciclo de días que se repite: `WEEKLY` (lunes a domingo) o `ROTATING` (de 1 a 84 días). |
+| Asignación | `ScheduleAssignment` | Un horario para un empleado o un grupo (`Assignee`, `EmployeeGroup`) desde una fecha hasta otra. En los rotatorios, la fecha de inicio es el día 1 del ciclo. |
+| Guardia | `OnCallDuty` | Guardia presencial o localizada de un empleado, con fecha y hora de inicio y fin. |
+| Incidencia | `Incident` | Vacaciones, baja, permiso, fichaje olvidado... de un empleado, por días u horas. |
+
+Los horarios se definen en la pestaña **Horarios** de employee-admin, los grupos en **Grupos** y quién
+tiene cada horario en **Asignaciones**. Para cada día se aplica (`WorkPlan`):
+
+1. la asignación del propio empleado;
+2. si no tiene, la de su grupo (si varios grupos tienen una, la que empezó más tarde);
+3. si no hay ninguna, su hora de entrada y salida de lunes a viernes.
+
+Un empleado o grupo no puede tener dos asignaciones el mismo día, y no se puede borrar un horario o un grupo con
+asignaciones. Como siempre queda el horario base, ningún empleado puede quedarse sin horario. Las guardias de momento
+solo existen en el dominio: no se guardan ni afectan a los puntos.
+
+## Incidencias, presencia y cambios
+
+- **Incidencias** (`Incident`, pestaña *Incidencias*): justificadas o no. El tiempo justificado se quita de lo que había
+  que trabajar (`WorkPlan`), así que no es falta ni retraso ni rompe la racha. Por días completos excusa los
+  turnos que empiezan esos días; por horas, solo esas horas. Trabajar un día justificado cuenta como jornada extraordinaria.
+- **Presencia** (`ScoreBoard`, pestaña *Presencia*): por persona y periodo, cada día es *presente*, *ausente* (con o sin
+  justificar) o *salida pendiente* (terminó el turno y falta la salida), con las horas trabajadas y las esperadas. Una
+  salida olvidada no suma horas y, en el día de hoy, las esperadas cuentan hasta el momento de la consulta.
+- **Cambios** (`ChangeLog`, pestaña *Cambios*): altas, modificaciones y bajas de empleados, horarios, grupos y
+  asignaciones, con el valor anterior y el nuevo. El PIN nunca se escribe. No consta quién hizo el cambio, porque
+  employee-admin no tiene inicio de sesión.
+
+## Errores de fichaje
+
+Antes de publicar, el tracking-service pregunta al employee-service (`POST /employees/{id}/attendance/check`) y, si el
+fichaje no es válido, el empleado ve el motivo en el móvil. `AttendanceRegistry` lo vuelve a comprobar al recibirlo.
+
+| Error | Cuándo |
+|---|---|
+| Entrada duplicada | Ya hay una entrada abierta. Si es de un turno de un día anterior se considera una salida olvidada y sí deja entrar. |
+| Salida sin entrada | No hay ninguna entrada abierta. |
+| Fecha fuera de periodo | El fichaje es anterior a la fecha de alta o futuro. También se aplica a incidencias, asignaciones y consultas. |
 
 ## API REST
 
@@ -138,21 +189,25 @@ La puntuación nunca baja de 0. Niveles: **Bronce** (0) → **Plata** (100) → 
 
 **employee-service** `:8082`: `GET/POST /employees`, `GET/PUT/DELETE /employees/{id}`,
 `POST /employees/{id}/authenticate` (`{"pin": "1234"}`), `GET /employees/{id}/attendance`,
-`GET /employees/{id}/score`, `GET /ranking`, `GET /scoring`
+`GET /employees/{id}/score`, `GET /ranking`, `GET /scoring`, `GET/POST /schedules`, `PUT/DELETE /schedules/{id}`,
+`GET/POST /groups`, `PUT/DELETE /groups/{id}`, `GET/POST /assignments`, `PUT/DELETE /assignments/{id}`,
+`GET/POST /incidents`, `PUT/DELETE /incidents/{id}`, `POST /employees/{id}/attendance/check`,
+`GET /employees/{id}/presence?from=2026-12-01&to=2026-12-31`, `GET /changes`
 
 Los errores se responden como `{"error": "mensaje"}` con 400 (datos no válidos), 404 (no existe),
 409 (conflicto, p. ej. id repetido) o 500 (error inesperado, que se registra en el log).
 
 ## Tests
 
-`mvn test` desde la raíz ejecuta los 83 tests:
+`mvn test` desde la raíz ejecuta los 132 tests:
 
 | Módulo | Qué se prueba |
 |---|---|
 | common | Servidor y cliente REST (rutas, traducción de errores), JSON, migraciones de SQLite, configuración |
-| employee-service | Reglas de puntos, casos de uso de empleados y asistencia (incluido el emparejamiento de cada salida con su entrada), repositorios SQLite (incluida la migración de una base de datos antigua), mensajes de ActiveMQ, API completa |
+| employee-service | Reglas de puntos, casos de uso de empleados y asistencia (incluido el emparejamiento de cada salida con su entrada), repositorios SQLite (incluida la migración de una base de datos antigua), mensajes de ActiveMQ, modelo de horarios, API completa |
 | building-service | Casos de uso, repositorio SQLite y API completa |
 | tracking-service | Códigos QR, caso de uso de fichar, sesiones, contrato del mensaje y formulario web por HTTP |
+| employee-admin | Formularios de horarios, grupos, asignaciones e incidencias |
 | employee-client | El cliente entiende el JSON del employee-service; la pantalla de reglas refleja los valores recibidos |
 
 Pendiente (fuera del alcance de esta revisión): la seguridad de las APIs (autenticación entre servicios,
