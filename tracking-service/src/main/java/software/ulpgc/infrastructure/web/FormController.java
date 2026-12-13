@@ -2,6 +2,8 @@ package software.ulpgc.infrastructure.web;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import software.ulpgc.architecture.domain.FormSessions;
+import software.ulpgc.architecture.domain.OpenFormUseCase;
 import software.ulpgc.architecture.domain.RegisterPresenceUseCase;
 import software.ulpgc.architecture.domain.RegistrationException;
 import software.ulpgc.architecture.model.FormSession;
@@ -19,11 +21,15 @@ import java.util.function.Supplier;
 class FormController {
     private static final Logger log = LoggerFactory.getLogger(FormController.class);
 
-    private final RegisterPresenceUseCase useCase;
+    private final OpenFormUseCase openForm;
+    private final RegisterPresenceUseCase registerPresence;
+    private final FormSessions sessions;
     private final Clock clock;
 
-    FormController(RegisterPresenceUseCase useCase, Clock clock) {
-        this.useCase = useCase;
+    FormController(OpenFormUseCase openForm, RegisterPresenceUseCase registerPresence, FormSessions sessions, Clock clock) {
+        this.openForm = openForm;
+        this.registerPresence = registerPresence;
+        this.sessions = sessions;
         this.clock = clock;
     }
 
@@ -31,7 +37,7 @@ class FormController {
     Page showForm(Map<String, String> query) {
         return safely(() -> {
             try {
-                FormSession session = useCase.openForm(query.get("b"), parseType(query.get("t")), query.get("c"));
+                FormSession session = openForm.openForm(query.get("b"), parseType(query.get("t")), query.get("c"));
                 return new Page(200, FormPages.form(session, "", null, clock.instant()));
             } catch (RegistrationException e) {
                 return new Page(410, FormPages.error("Código no válido", e.getMessage()));
@@ -45,7 +51,7 @@ class FormController {
         String employeeId = form.getOrDefault("employeeId", "");
         return safely(() -> {
             try {
-                return new Page(200, FormPages.registered(useCase.register(token, employeeId, form.get("pin"))));
+                return new Page(200, FormPages.registered(registerPresence.register(token, employeeId, form.get("pin"))));
             } catch (RegistrationException e) {
                 if (!e.retryable()) return new Page(410, FormPages.error("No se pudo fichar", e.getMessage()));
                 return retry(token, employeeId, e.getMessage());
@@ -56,7 +62,7 @@ class FormController {
     /** Shows the form again with the error, if the session is still open. */
     private Page retry(String token, String employeeId, String error) {
         try {
-            return new Page(400, FormPages.form(useCase.session(token), employeeId, error, clock.instant()));
+            return new Page(400, FormPages.form(sessions.find(token), employeeId, error, clock.instant()));
         } catch (RegistrationException expired) {
             return new Page(410, FormPages.error("Formulario caducado", expired.getMessage()));
         }

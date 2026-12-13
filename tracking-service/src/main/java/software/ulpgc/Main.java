@@ -3,6 +3,8 @@ package software.ulpgc;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.ulpgc.architecture.domain.AttendanceCodeGenerator;
+import software.ulpgc.architecture.domain.FormSessions;
+import software.ulpgc.architecture.domain.OpenFormUseCase;
 import software.ulpgc.architecture.domain.RegisterPresenceUseCase;
 import software.ulpgc.architecture.ports.out.BuildingDirectory;
 import software.ulpgc.common.config.ConfigurationLoader;
@@ -16,6 +18,7 @@ import software.ulpgc.infrastructure.session.SecureTokenGenerator;
 import software.ulpgc.infrastructure.web.LocalAddress;
 import software.ulpgc.infrastructure.web.WebFormServer;
 
+import java.io.IOException;
 import java.time.Clock;
 
 /**
@@ -36,16 +39,36 @@ public class Main {
 
         AttendanceCodeGenerator codes = new AttendanceCodeGenerator(config.codeSecret(), config.codePeriod());
         BuildingDirectory buildings = new HttpBuildingDirectory(config.buildingServiceUrl());
-        RegisterPresenceUseCase useCase = new RegisterPresenceUseCase(codes, buildings,
+        FormSessions sessions = new FormSessions(new InMemoryFormSessionRepository(), clock);
+
+        startServer(new WebFormServer(
+                openForm(config, codes, buildings, sessions, clock),
+                registerPresence(config, sessions, clock),
+                sessions, config.port(), clock));
+        showWindow(config, codes, buildings, clock);
+    }
+
+    private static OpenFormUseCase openForm(TrackingConfiguration config, AttendanceCodeGenerator codes,
+                                            BuildingDirectory buildings, FormSessions sessions, Clock clock) {
+        return new OpenFormUseCase(codes, buildings, sessions,
+                new SecureTokenGenerator(), config.formDuration(), clock);
+    }
+
+    private static RegisterPresenceUseCase registerPresence(TrackingConfiguration config, FormSessions sessions,
+                                                            Clock clock) {
+        return new RegisterPresenceUseCase(
                 new HttpEmployeeDirectory(config.employeeServiceUrl()),
                 new ActiveMQEventPublisher(config.brokerUrl(), config.brokerEntriesQueue(), config.brokerExitsQueue()),
-                new InMemoryFormSessionRepository(), new SecureTokenGenerator(),
-                config.formDuration(), clock);
+                sessions, clock);
+    }
 
-        WebFormServer server = new WebFormServer(useCase, config.port(), clock);
+    private static void startServer(WebFormServer server) throws IOException {
         server.start();
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
+    }
 
+    private static void showWindow(TrackingConfiguration config, AttendanceCodeGenerator codes,
+                                   BuildingDirectory buildings, Clock clock) {
         String formUrl = publicUrl(config) + WebFormServer.PATH;
         log.info("Formulario de fichaje en {}", formUrl);
         new QrTerminalWindow(codes, buildings, formUrl, config.buildingId(), clock).show();

@@ -4,11 +4,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import software.ulpgc.architecture.domain.AttendanceCodeGenerator;
+import software.ulpgc.architecture.domain.FormSessions;
+import software.ulpgc.architecture.domain.OpenFormUseCase;
 import software.ulpgc.architecture.domain.RegisterPresenceUseCase;
 import software.ulpgc.architecture.model.Building;
 import software.ulpgc.architecture.model.Employee;
 import software.ulpgc.architecture.model.TrackingEvent;
 import software.ulpgc.architecture.ports.out.BuildingDirectory;
+import software.ulpgc.architecture.ports.out.EmployeeDirectory;
 import software.ulpgc.common.error.ServiceUnavailableException;
 import software.ulpgc.infrastructure.session.InMemoryFormSessionRepository;
 
@@ -41,15 +44,21 @@ class WebFormServerTest {
             return List.of();
         }
     };
+    private final EmployeeDirectory employees = new EmployeeDirectory() {
+        public Optional<Employee> authenticate(String id, String pin) {
+            return pin.equals("1234") ? Optional.of(new Employee(id, "Elena", "García")) : Optional.empty();
+        }
+    };
     private WebFormServer server;
     private final HttpClient http = HttpClient.newHttpClient();
 
     @BeforeEach
     void start() throws IOException {
-        RegisterPresenceUseCase useCase = new RegisterPresenceUseCase(codes, buildings,
-                (id, pin) -> pin.equals("1234") ? Optional.of(new Employee(id, "Elena", "García")) : Optional.empty(),
-                event -> { }, new InMemoryFormSessionRepository(), () -> "tok123", Duration.ofMinutes(3), clock);
-        server = new WebFormServer(useCase, 0, clock);
+        FormSessions sessions = new FormSessions(new InMemoryFormSessionRepository(), clock);
+        OpenFormUseCase openForm = new OpenFormUseCase(codes, buildings, sessions, () -> "tok123", Duration.ofMinutes(3), clock);
+        RegisterPresenceUseCase registerPresence = new RegisterPresenceUseCase(
+                employees, event -> { }, sessions, clock);
+        server = new WebFormServer(openForm, registerPresence, sessions, 0, clock);
         server.start();
     }
 

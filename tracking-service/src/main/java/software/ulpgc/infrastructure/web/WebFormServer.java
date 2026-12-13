@@ -4,6 +4,8 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import software.ulpgc.architecture.domain.FormSessions;
+import software.ulpgc.architecture.domain.OpenFormUseCase;
 import software.ulpgc.architecture.domain.RegisterPresenceUseCase;
 import software.ulpgc.common.http.QueryString;
 
@@ -30,8 +32,9 @@ public class WebFormServer {
     private final int port;
     private HttpServer server;
 
-    public WebFormServer(RegisterPresenceUseCase useCase, int port, Clock clock) {
-        this.controller = new FormController(useCase, clock);
+    public WebFormServer(OpenFormUseCase openForm, RegisterPresenceUseCase registerPresence,
+                         FormSessions sessions, int port, Clock clock) {
+        this.controller = new FormController(openForm, registerPresence, sessions, clock);
         this.port = port;
     }
 
