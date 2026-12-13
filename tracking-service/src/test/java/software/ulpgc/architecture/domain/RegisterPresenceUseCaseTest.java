@@ -20,6 +20,7 @@ class RegisterPresenceUseCaseTest {
     private final AttendanceCodeGenerator codes = new AttendanceCodeGenerator("secreto", Duration.ofSeconds(30));
     private final List<TrackingEvent> published = new ArrayList<>();
     private boolean brokerDown;
+    private String rejection;
 
     private final BuildingDirectory buildings = new BuildingDirectory() {
         public Optional<Building> validate(String id) {
@@ -33,6 +34,10 @@ class RegisterPresenceUseCaseTest {
     private final EmployeeDirectory employees = new EmployeeDirectory() {
         public Optional<Employee> authenticate(String id, String pin) {
             return id.equals("E001") && pin.equals("1234") ? Optional.of(new Employee("E001", "Elena", "García")) : Optional.empty();
+        }
+
+        public Optional<String> rejectionOf(TrackingEvent event) {
+            return Optional.ofNullable(rejection);
         }
     };
     private final EventPublisher publisher = event -> {
@@ -122,6 +127,16 @@ class RegisterPresenceUseCaseTest {
         brokerDown = false;
         registerPresence.register(session.token(), "E001", "1234");
         assertEquals(1, published.size());
+    }
+
+    @Test
+    void un_fichaje_rechazado_no_se_publica_y_explica_el_motivo() {
+        FormSession session = openForm.openForm("B1", TrackingEvent.Type.IN, codeNow(TrackingEvent.Type.IN));
+        rejection = "Ya tienes una entrada abierta";
+        RegistrationException e = assertThrows(RegistrationException.class, () -> registerPresence.register(session.token(), "E001", "1234"));
+        assertEquals("Ya tienes una entrada abierta", e.getMessage());
+        assertFalse(e.retryable());
+        assertTrue(published.isEmpty());
     }
 
     @Test

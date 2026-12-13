@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /**
  * Second step of clocking in, after {@link OpenFormUseCase}: the employee sends their id and PIN.
- * They are checked with the employee-service and the {@link TrackingEvent} is published.
+ * They are checked with the employee-service, which also says whether the record is valid, and the {@link TrackingEvent} is published.
  */
 public class RegisterPresenceUseCase {
     public static final int MAX_FAILED_ATTEMPTS = 5;
@@ -39,9 +39,16 @@ public class RegisterPresenceUseCase {
 
         if (employee.isEmpty()) rejectFailedAttempt(session);
         TrackingEvent event = new TrackingEvent(now, session.building(), employee.get(), session.type());
+        employees.rejectionOf(event).ifPresent(reason -> reject(session, reason));
 
         publishOnce(session, event);
         return event;
+    }
+
+    /** The record is not valid (for example, there is already an open entry): sending the form again would not help. */
+    private void reject(FormSession session, String reason) {
+        sessions.remove(session);
+        throw new RegistrationException(reason, false);
     }
 
     /** Counts the failed attempt and always throws: the form stays open until it runs out of attempts. */

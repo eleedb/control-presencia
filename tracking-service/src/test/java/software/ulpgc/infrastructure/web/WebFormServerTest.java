@@ -48,6 +48,10 @@ class WebFormServerTest {
         public Optional<Employee> authenticate(String id, String pin) {
             return pin.equals("1234") ? Optional.of(new Employee(id, "Elena", "García")) : Optional.empty();
         }
+
+        public Optional<String> rejectionOf(TrackingEvent event) {
+            return event.employee().id().equals("E002") ? Optional.of("Ya tienes una entrada abierta") : Optional.empty();
+        }
     };
     private WebFormServer server;
     private final HttpClient http = HttpClient.newHttpClient();
@@ -83,6 +87,15 @@ class WebFormServerTest {
         assertTrue(ok.body().contains("Bienvenido/a, Elena García"));
 
         assertEquals(410, post("token=" + token + "&employeeId=E001&pin=1234").statusCode());
+    }
+
+    @Test
+    void un_fichaje_rechazado_muestra_el_motivo() throws Exception {
+        String token = tokenOf(get("/fichar?b=B1&t=IN&c=" + codes.current("B1", TrackingEvent.Type.IN, clock.instant()).code()).body());
+        HttpResponse<String> response = post("token=" + token + "&employeeId=E002&pin=1234");
+        assertEquals(410, response.statusCode());
+        assertTrue(response.body().contains("No se pudo fichar"));
+        assertTrue(response.body().contains("Ya tienes una entrada abierta"));
     }
 
     @Test
