@@ -1,6 +1,5 @@
 package software.ulpgc.employee.client.gui;
 
-import org.jetbrains.annotations.NotNull;
 import software.ulpgc.employee.client.model.ScoringRules;
 import software.ulpgc.employee.client.model.ScoringRules.Policy;
 
@@ -35,7 +34,6 @@ public class ScoringRulesPanel extends JPanel {
         return formatedHtmlBody(p, levels);
     }
 
-    @NotNull
     private static String formatedHtmlBody(Policy p, String levels) {
         return htmlBody().formatted(p.tolerance().toMinutes(), signed(p.onTimeEntry()),
                 signed(-p.pointsPerHour()), signed(p.fullDayExit()),
