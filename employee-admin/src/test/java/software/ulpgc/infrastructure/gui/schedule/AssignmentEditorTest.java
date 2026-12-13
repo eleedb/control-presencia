@@ -30,6 +30,15 @@ class AssignmentEditorTest {
     }
 
     @Test
+    void editar_una_incidencia_sin_cambios_la_conserva_por_dias_y_por_horas() {
+        var employees = List.of(new Option<>("E1", "Ana"));
+        for (Incident incident : List.of(
+                new Incident("1", "E1", Incident.Type.HOLIDAYS, true, TODAY.atStartOfDay(), TODAY.plusDays(3).atStartOfDay(), "Navidad"),
+                new Incident("2", "E1", Incident.Type.OTHER, false, TODAY.atTime(9, 30), TODAY.atTime(11, 0), "")))
+            assertEquals(incident, new IncidentEditor(incident, employees).value());
+    }
+
+    @Test
     void el_grupo_conserva_los_empleados_marcados() {
         var employees = List.of(new Employee("E1", "Ana", "", "", null, null, TODAY, true), new Employee("E2", "Luis", "", "", null, null, TODAY, true));
         EmployeeGroup group = new EmployeeGroup("A", "Equipo A", Set.of("E2"));

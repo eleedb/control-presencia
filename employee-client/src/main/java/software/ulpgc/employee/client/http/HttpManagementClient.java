@@ -2,6 +2,7 @@ package software.ulpgc.employee.client.http;
 
 import software.ulpgc.common.http.RestClient;
 import software.ulpgc.employee.client.model.EmployeeGroup;
+import software.ulpgc.employee.client.model.Incident;
 import software.ulpgc.employee.client.model.Schedule;
 import software.ulpgc.employee.client.model.ScheduleAssignment;
 import software.ulpgc.employee.client.ports.Management;
@@ -40,6 +41,10 @@ public class HttpManagementClient<T> implements Management<T> {
 
     public static Management<ScheduleAssignment> assignments(String baseUrl) {
         return new HttpManagementClient<>(baseUrl, "/assignments", ScheduleAssignment.class, ScheduleAssignment[].class, ScheduleAssignment::id);
+    }
+
+    public static Management<Incident> incidents(String baseUrl) {
+        return new HttpManagementClient<>(baseUrl, "/incidents", Incident.class, Incident[].class, Incident::id);
     }
 
     @Override

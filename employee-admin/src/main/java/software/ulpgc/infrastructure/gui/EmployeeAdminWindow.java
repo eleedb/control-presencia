@@ -3,6 +3,7 @@ package software.ulpgc.infrastructure.gui;
 import software.ulpgc.common.ui.BackgroundTask;
 import software.ulpgc.common.ui.Toolbar;
 import software.ulpgc.employee.client.model.EmployeeGroup;
+import software.ulpgc.employee.client.model.Incident;
 import software.ulpgc.employee.client.model.Schedule;
 import software.ulpgc.employee.client.model.ScheduleAssignment;
 import software.ulpgc.employee.client.ports.AttendanceQueries;
@@ -10,6 +11,7 @@ import software.ulpgc.employee.client.ports.EmployeeManagement;
 import software.ulpgc.employee.client.ports.Management;
 import software.ulpgc.infrastructure.gui.schedule.AssignmentsTab;
 import software.ulpgc.infrastructure.gui.schedule.GroupsTab;
+import software.ulpgc.infrastructure.gui.schedule.IncidentsTab;
 import software.ulpgc.infrastructure.gui.schedule.SchedulesTab;
 
 import javax.swing.*;
@@ -28,17 +30,20 @@ public class EmployeeAdminWindow {
     private final RankingTable rankingTable = new RankingTable();
 
     public EmployeeAdminWindow(EmployeeManagement employees, AttendanceQueries attendance, Management<Schedule> schedules,
-                               Management<EmployeeGroup> groups, Management<ScheduleAssignment> assignments) {
+                               Management<EmployeeGroup> groups, Management<ScheduleAssignment> assignments,
+                               Management<Incident> incidents) {
         this.attendance = attendance;
         EmployeesTab employeesTab = new EmployeesTab(employees, attendance, status);
         SchedulesTab schedulesTab = new SchedulesTab(schedules, status);
         GroupsTab groupsTab = new GroupsTab(groups, employees, status);
         AssignmentsTab assignmentsTab = new AssignmentsTab(assignments, schedules, employees, groups, status);
+        IncidentsTab incidentsTab = new IncidentsTab(incidents, employees, status);
 
         addTab("Empleados", employeesTab, employeesTab::reload);
         addTab("Horarios", schedulesTab, schedulesTab::reload);
         addTab("Grupos", groupsTab, groupsTab::reload);
         addTab("Asignaciones", assignmentsTab, assignmentsTab::reload);
+        addTab("Incidencias", incidentsTab, incidentsTab::reload);
         addTab("Ranking", rankingTab(), this::reloadRanking);
     }
 

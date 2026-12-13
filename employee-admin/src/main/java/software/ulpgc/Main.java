@@ -16,6 +16,6 @@ public class Main {
         String url = config.employeeServiceUrl();
         HttpEmployeeClient client = new HttpEmployeeClient(url);
         new EmployeeAdminWindow(client, client, HttpManagementClient.schedules(url), HttpManagementClient.groups(url),
-                HttpManagementClient.assignments(url)).show();
+                HttpManagementClient.assignments(url), HttpManagementClient.incidents(url)).show();
     }
 }
