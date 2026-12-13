@@ -45,8 +45,7 @@ Decisiones principales:
   ellas, en vez de tener el texto copiado.
 - **Tiempo inyectado** (`Clock`) en todos los casos de uso, para poder probarlos con fechas fijas.
 - **Entrada, proceso y salida**: cada caso de uso primero lee lo que necesita (parámetros, reloj, repositorios y
-  otros servicios), después decide sin efectos secundarios y al final escribe o publica. En el código cada fase
-  está marcada con un comentario `// Input`, `// Process` y `// Output`.
+  otros servicios), después decide sin efectos secundarios y al final escribe o publica.
 - **Migraciones de esquema** versionadas (`PRAGMA user_version`): una base de datos antigua se actualiza sola al
   arrancar. Nunca se modifica una migración publicada; los cambios se añaden al final.
 - **Entradas y salidas en dos streams**: el tracking-service publica las entradas en `attendance.entries` y las

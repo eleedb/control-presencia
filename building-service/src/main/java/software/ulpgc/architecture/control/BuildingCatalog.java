@@ -28,35 +28,27 @@ public class BuildingCatalog {
     }
 
     public Building create(Building building) {
-        // Input
         boolean exists = repository.findById(building.id()).isPresent();
 
-        // Process
         if (exists) throw new ConflictException("Ya existe un edificio con id " + building.id());
 
-        // Output
         repository.save(building);
         return building;
     }
 
     /** Updates building {@code id}; the id in the body is ignored. */
     public Building update(String id, Building building) {
-        // Input: it must exist
         get(id);
 
-        // Process
         Building updated = building.withId(id);
 
-        // Output
         repository.save(updated);
         return updated;
     }
 
     public void delete(String id) {
-        // Input: it must exist
         get(id);
 
-        // Output
         repository.delete(id);
     }
 
