@@ -1,4 +1,4 @@
-# Control de asistencia
+# Control de Presencia
 
 Sistema de **control de presencia con horarios**. Se define qué horario tiene cada empleado (turno corrido, partido,
 rotatorio o de noche), cada uno ficha su entrada y su salida con el móvil, y el sistema compara lo trabajado con lo
