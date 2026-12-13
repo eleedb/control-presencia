@@ -72,7 +72,8 @@ ve el usuario, en **español**.
 2. Abre la carpeta raíz en IntelliJ como proyecto Maven (o *Reload* en el panel Maven) y ejecuta los `Main`
    en este orden:
    1. `building-service`: crea el edificio de ejemplo **B1**.
-   2. `employee-service`: crea el empleado de ejemplo **E001 / PIN 1234** y cuatro [horarios de ejemplo](#horarios-de-ejemplo).
+   2. `employee-service`: crea el empleado de ejemplo **E001 / PIN 1234** y los
+      [horarios y empleados de ejemplo](#horarios-y-empleados-de-ejemplo).
    3. `tracking-service`: abre la ventana de los QR.
    4. `building-admin`, `employee-admin` y `employee-console` cuando los necesites.
 3. Escanea un QR con el móvil (conectado **a la misma red Wi-Fi** que el ordenador) o pulsa
@@ -176,7 +177,7 @@ Un hospital trabaja las 24 horas, y eso se cubre con los **horarios rotatorios c
 - **Noches**: un turno de 22:00 a 08:00 empieza un día y termina al siguiente. Puntúa entero en el día en que empieza.
 - **Descanso**: no se puede crear un horario en el que una noche se solape con el turno del día siguiente.
 
-### Horarios de ejemplo
+### Horarios y empleados de ejemplo
 
 El employee-service los crea al arrancar si todavía no hay ningún horario (`SampleSchedules`):
 
@@ -187,7 +188,17 @@ El employee-service los crea al arrancar si todavía no hay ningún horario (`Sa
 | `HOSPITAL` | Hospital, turnos de mañana, tarde y noche | M 08:00-15:00, T 15:00-22:00, N 22:00-08:00 | Rotatorio de 8 días: `M M T T N N - -` |
 | `HOSPITAL-NOCHES` | Hospital, solo turno nocturno | N 22:00-08:00 | Rotatorio de 4 días: `N N - -` |
 
-Para usarlos, asígnalos a un empleado o a un grupo en la pestaña **Asignaciones** de employee-admin.
+También crea estos empleados si solo existe E001 (`SampleEmployees`), todos con el **PIN 1234** y su horario ya asignado:
+
+| Id | Empleado | Puesto | Horario |
+|---|---|---|---|
+| `OFI1` | Carlos Pérez | Administrativo | `OFICINA` |
+| `RES1` | Lucía Martín | Camarera | `RESTAURANTE` |
+| `HOS1`, `HOS2`, `HOS3`, `HOS4` | Marta Suárez, Javier Santana, Nuria Cabrera, Pablo Medina | Enfermería | `HOSPITAL`, cada uno con el ciclo empezado dos días antes que el anterior |
+| `NOC1` | Irene Vega | Celadora | `HOSPITAL-NOCHES` |
+
+E001 se queda sin asignación, como ejemplo de empleado con el horario base. Las asignaciones se pueden cambiar en la
+pestaña **Asignaciones** de employee-admin.
 
 ## Incidencias, presencia y cambios
 
@@ -228,7 +239,7 @@ Los errores se responden como `{"error": "mensaje"}` con 400 (datos no válidos)
 
 ## Tests
 
-`mvn test` desde la raíz ejecuta los 133 tests:
+`mvn test` desde la raíz ejecuta los 134 tests:
 
 | Módulo | Qué se prueba |
 |---|---|
