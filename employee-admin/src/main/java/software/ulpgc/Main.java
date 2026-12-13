@@ -15,6 +15,7 @@ public class Main {
         ClientConfiguration config = ConfigurationLoader.load("employee-admin", ClientConfiguration.class);
         String url = config.employeeServiceUrl();
         HttpEmployeeClient client = new HttpEmployeeClient(url);
-        new EmployeeAdminWindow(client, client, HttpManagementClient.schedules(url)).show();
+        new EmployeeAdminWindow(client, client, HttpManagementClient.schedules(url), HttpManagementClient.groups(url),
+                HttpManagementClient.assignments(url)).show();
     }
 }
