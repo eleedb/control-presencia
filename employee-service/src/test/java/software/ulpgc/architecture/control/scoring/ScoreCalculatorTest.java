@@ -5,6 +5,7 @@ import software.ulpgc.architecture.domain.control.scoring.ScoreCalculator;
 import software.ulpgc.architecture.domain.control.scoring.ScoringPolicy;
 import software.ulpgc.architecture.domain.control.scoring.ScoringRule;
 import software.ulpgc.architecture.domain.control.scoring.WeekdayCalendar;
+import software.ulpgc.architecture.domain.control.scoring.WorkPlan;
 import software.ulpgc.architecture.model.Attendance;
 import software.ulpgc.architecture.model.AttendanceRecord;
 import software.ulpgc.architecture.model.Employee;
@@ -22,7 +23,7 @@ class ScoreCalculatorTest {
     private static final ZoneId ZONE = ZoneId.of("Atlantic/Canary");
     private static final LocalDate MONDAY = LocalDate.of(2026, 11, 2);
     private static final LocalDate SATURDAY = MONDAY.plusDays(5);
-    private final ScoreCalculator calculator = ScoreCalculator.standard(ScoringPolicy.standard(), new WeekdayCalendar(), ZONE);
+    private final ScoreCalculator calculator = ScoreCalculator.standard(ScoringPolicy.standard(), ZONE);
     private final Employee employee = new Employee("E1", "Ana", "Pérez", "Dev",
             LocalTime.of(8, 0), LocalTime.of(14, 0), MONDAY, true);
 
@@ -170,11 +171,10 @@ class ScoreCalculatorTest {
     @Test
     void un_festivo_no_es_falta_y_trabajarlo_es_jornada_extraordinaria() {
         LocalDate holiday = MONDAY.plusDays(1);
-        ScoreCalculator withHoliday = ScoreCalculator.standard(ScoringPolicy.standard(),
-                new WeekdayCalendar(java.util.Set.of(holiday)), ZONE);
+        WorkPlan withHoliday = basePlan(new WeekdayCalendar(java.util.Set.of(holiday)));
         List<Attendance> records = new ArrayList<>(day(MONDAY, "08:00", "14:00"));
         records.addAll(day(holiday, "09:00", "11:00"));
-        ScoreReport report = withHoliday.calculate(employee, records, holiday.atTime(20, 0));
+        ScoreReport report = calculator.calculate(employee, withHoliday, records, holiday.atTime(20, 0));
         assertEquals(0, report.stats().absences());
         assertEquals(Status.EXTRAORDINARY, report.days().getFirst().status());
         assertEquals(15 + 40, report.points());
@@ -185,14 +185,18 @@ class ScoreCalculatorTest {
         ScoringRule mondayBonus = (day, state, score) -> {
             if (day.hasEntry() && day.date().getDayOfWeek() == DayOfWeek.MONDAY) score.add(1, "Bonus de lunes");
         };
-        ScoreCalculator custom = new ScoreCalculator(List.of(mondayBonus), new WeekdayCalendar(), ZONE);
-        ScoreReport report = custom.calculate(employee, day(MONDAY, "08:00", "14:00"), MONDAY.atTime(20, 0));
+        ScoreCalculator custom = new ScoreCalculator(List.of(mondayBonus), ZONE);
+        ScoreReport report = custom.calculate(employee, basePlan(new WeekdayCalendar()), day(MONDAY, "08:00", "14:00"), MONDAY.atTime(20, 0));
         assertEquals(1, report.points());
         assertEquals(List.of("Bonus de lunes (+1)"), report.days().getFirst().events());
     }
 
+    private WorkPlan basePlan(WeekdayCalendar calendar) {
+        return new WorkPlan(employee, calendar, List.of(), List.of(), List.of());
+    }
+
     private ScoreReport calculate(List<Attendance> records, LocalDateTime now) {
-        return calculator.calculate(employee, records, now);
+        return calculator.calculate(employee, basePlan(new WeekdayCalendar()), records, now);
     }
 
     /** One attendance: the entry and, if {@code out} is not null, its exit. */

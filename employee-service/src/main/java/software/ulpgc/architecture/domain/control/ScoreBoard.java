@@ -1,6 +1,7 @@
 package software.ulpgc.architecture.domain.control;
 
 import software.ulpgc.architecture.domain.control.scoring.ScoreCalculator;
+import software.ulpgc.architecture.domain.control.scoring.WorkPlan;
 import software.ulpgc.architecture.model.Attendance;
 import software.ulpgc.architecture.model.Employee;
 import software.ulpgc.architecture.model.ScoreReport;
@@ -18,42 +19,48 @@ import java.util.List;
  * Reads the attendances from the repositories and lets the {@link ScoreCalculator} do the calculation.
  */
 public class ScoreBoard {
-    /** An employee together with their attendances. */
-    private record EmployeeHistory(Employee employee, List<Attendance> attendances) {
+    /** An employee together with what they had to work and their attendances. */
+    private record EmployeeHistory(Employee employee, WorkPlan plan, List<Attendance> attendances) {
     }
 
     private final EmployeeRepository employees;
     private final AttendanceRepository attendance;
+    private final WorkPlanner planner;
     private final ScoreCalculator calculator;
     private final Clock clock;
 
-    public ScoreBoard(EmployeeRepository employees, AttendanceRepository attendance,
+    public ScoreBoard(EmployeeRepository employees, AttendanceRepository attendance, WorkPlanner planner,
                       ScoreCalculator calculator, Clock clock) {
         this.employees = employees;
         this.attendance = attendance;
+        this.planner = planner;
         this.calculator = calculator;
         this.clock = clock;
     }
 
     public ScoreReport score(String employeeId) {
-        Employee employee = employees.findById(employeeId)
-                .orElseThrow(() -> new NotFoundException("Empleado no encontrado: " + employeeId));
+        Employee employee = employee(employeeId);
         List<Attendance> attendances = attendance.findByEmployee(employee.id());
+        WorkPlan plan = planner.planOf(employee);
         LocalDateTime now = LocalDateTime.now(clock);
 
-        return calculator.calculate(employee, attendances, now);
+        return calculator.calculate(employee, plan, attendances, now);
+    }
+
+    private Employee employee(String id) {
+        return employees.findById(id).orElseThrow(() -> new NotFoundException("Empleado no encontrado: " + id));
     }
 
     /** Active employees sorted from most to fewest points. */
     public List<ScoreReport.Summary> ranking() {
         List<EmployeeHistory> histories = employees.findAll().stream()
                 .filter(Employee::active)
-                .map(e -> new EmployeeHistory(e, attendance.findByEmployee(e.id())))
+                .map(e -> new EmployeeHistory(e, planner.planOf(e), attendance.findByEmployee(e.id())))
                 .toList();
         LocalDateTime now = LocalDateTime.now(clock);
 
         return histories.stream()
-                .map(h -> calculator.calculate(h.employee(), h.attendances(), now).summary())
+                .map(h -> calculator.calculate(h.employee(), h.plan(), h.attendances(), now).summary())
                 .sorted(Comparator.comparingInt(ScoreReport.Summary::points).reversed())
                 .toList();
     }

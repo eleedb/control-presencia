@@ -14,7 +14,7 @@ import software.ulpgc.architecture.control.InMemoryStore;
 import software.ulpgc.architecture.domain.control.ChangeLog;
 import software.ulpgc.architecture.domain.control.scoring.ScoreCalculator;
 import software.ulpgc.architecture.domain.control.scoring.ScoringPolicy;
-import software.ulpgc.architecture.domain.control.scoring.WeekdayCalendar;
+import software.ulpgc.architecture.control.BaseWorkPlanner;
 import software.ulpgc.common.error.ConflictException;
 import software.ulpgc.common.error.InvalidDataException;
 import software.ulpgc.common.error.NotFoundException;
@@ -40,8 +40,8 @@ class EmployeeApiTest {
         Clock clock = Clock.systemUTC();
         PinCredentials pins = new PinCredentials(store, new Sha256PinHasher());
         EmployeeDirectory directory = new EmployeeDirectory(store, pins, store, new ChangeLog(new InMemoryChanges(), clock), clock);
-        ScoreBoard scoreBoard = new ScoreBoard(store, store,
-                ScoreCalculator.standard(ScoringPolicy.standard(), new WeekdayCalendar(), ZoneOffset.UTC), clock);
+        ScoreBoard scoreBoard = new ScoreBoard(store, store, new BaseWorkPlanner(),
+                ScoreCalculator.standard(ScoringPolicy.standard(), ZoneOffset.UTC), clock);
         new EmployeeApi(directory, new EmployeeAuthenticator(store, pins), new AttendanceHistory(store, store), scoreBoard, null, ScoringPolicy.standard()).register(server);
         server.start();
         client = new RestClient("http://localhost:" + server.port());

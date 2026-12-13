@@ -3,7 +3,6 @@ package software.ulpgc.architecture.domain.control.scoring.rules;
 import software.ulpgc.architecture.domain.control.scoring.*;
 import software.ulpgc.architecture.model.ScoreReport.Status;
 
-import java.time.Duration;
 
 import static software.ulpgc.architecture.domain.control.scoring.ScoringPolicy.forMinutes;
 
@@ -36,7 +35,7 @@ public class ExitRule implements ScoringRule {
     }
 
     private void scoreEarlyExit(WorkDay day, DayScore score) {
-        long early = Duration.between(Times.latest(day.exit(), day.start()), day.end()).toMinutes();
+        long early = day.scheduledMinutes(day.exit(), day.end());
         score.add(-forMinutes(early, policy.pointsPerHour()), "Salida anticipada (" + Times.format(early) + " antes)");
         score.count(Metric.EARLY_EXIT);
         score.mark(Status.INCOMPLETE);

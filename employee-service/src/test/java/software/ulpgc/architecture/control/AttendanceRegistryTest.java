@@ -6,7 +6,6 @@ import software.ulpgc.architecture.domain.control.AttendanceRegistry;
 import software.ulpgc.architecture.domain.control.ScoreBoard;
 import software.ulpgc.architecture.domain.control.scoring.ScoreCalculator;
 import software.ulpgc.architecture.domain.control.scoring.ScoringPolicy;
-import software.ulpgc.architecture.domain.control.scoring.WeekdayCalendar;
 import software.ulpgc.architecture.domain.control.AttendanceRegistry.Result;
 import software.ulpgc.architecture.model.Attendance;
 import software.ulpgc.architecture.model.AttendanceRecord;
@@ -27,8 +26,8 @@ class AttendanceRegistryTest {
     private final Clock clock = Clock.fixed(MONDAY.atTime(20, 0).toInstant(ZoneOffset.UTC), ZONE);
     private final AttendanceRegistry registry = new AttendanceRegistry(store, store);
     private final AttendanceHistory history = new AttendanceHistory(store, store);
-    private final ScoreBoard scoreBoard = new ScoreBoard(store, store,
-            ScoreCalculator.standard(ScoringPolicy.standard(), new WeekdayCalendar(), ZONE), clock);
+    private final ScoreBoard scoreBoard = new ScoreBoard(store, store, new BaseWorkPlanner(),
+            ScoreCalculator.standard(ScoringPolicy.standard(), ZONE), clock);
 
     @Test
     void los_fichajes_de_empleados_desconocidos_se_descartan() {

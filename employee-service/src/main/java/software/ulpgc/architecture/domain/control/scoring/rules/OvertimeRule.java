@@ -3,7 +3,7 @@ package software.ulpgc.architecture.domain.control.scoring.rules;
 import software.ulpgc.architecture.domain.control.scoring.*;
 
 import java.time.Duration;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 import static software.ulpgc.architecture.domain.control.scoring.ScoringPolicy.forMinutes;
 
@@ -25,13 +25,13 @@ public class OvertimeRule implements ScoringRule {
             earlyEntry(day, score);
         }
         if (day.hasExit() && !day.exit().isBefore(day.end())) {
-            add(score, Duration.between(Times.latest(day.entry(), day.end()), day.exit()).toMinutes(), "después de las " + day.end());
+            add(score, Duration.between(Times.latest(day.entry(), day.end()), day.exit()).toMinutes(), "después de las " + day.end().toLocalTime());
         }
     }
 
     private void earlyEntry(WorkDay day, DayScore score) {
-        LocalTime until = day.hasExit() ? Times.earliest(day.exit(), day.start()) : day.start();
-        add(score, Duration.between(day.entry(), until).toMinutes(), "antes de las " + day.start());
+        LocalDateTime until = day.hasExit() ? Times.earliest(day.exit(), day.start()) : day.start();
+        add(score, Duration.between(day.entry(), until).toMinutes(), "antes de las " + day.start().toLocalTime());
     }
 
     private void add(DayScore score, long minutes, String when) {

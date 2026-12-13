@@ -3,7 +3,6 @@ package software.ulpgc.architecture.domain.control.scoring.rules;
 import software.ulpgc.architecture.domain.control.scoring.*;
 import software.ulpgc.architecture.model.ScoreReport.Status;
 
-import java.time.Duration;
 
 import static software.ulpgc.architecture.domain.control.scoring.ScoringPolicy.forMinutes;
 
@@ -29,7 +28,7 @@ public class PunctualityRule implements ScoringRule {
     }
 
     private void scoreLateEntry(WorkDay day, ScoringState state, DayScore score) {
-        long delay = Duration.between(day.start(), Times.earliest(day.entry(), day.end())).toMinutes();
+        long delay = day.scheduledMinutes(day.start(), day.entry());
         score.add(-forMinutes(delay, policy.pointsPerHour()), "Retraso de " + Times.format(delay));
         score.count(Metric.LATE_ARRIVAL);
         score.mark(Status.LATE);

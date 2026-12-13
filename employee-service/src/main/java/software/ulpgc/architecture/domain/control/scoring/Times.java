@@ -1,17 +1,17 @@
 package software.ulpgc.architecture.domain.control.scoring;
 
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 /** Time helpers shared by the scoring rules. */
 public final class Times {
     private Times() {
     }
 
-    public static LocalTime earliest(LocalTime a, LocalTime b) {
+    public static LocalDateTime earliest(LocalDateTime a, LocalDateTime b) {
         return a.isBefore(b) ? a : b;
     }
 
-    public static LocalTime latest(LocalTime a, LocalTime b) {
+    public static LocalDateTime latest(LocalDateTime a, LocalDateTime b) {
         return a.isAfter(b) ? a : b;
     }
 
