@@ -1,17 +1,22 @@
 package software.ulpgc.infrastructure.http;
 
 import software.ulpgc.architecture.domain.control.AttendanceHistory;
+import software.ulpgc.architecture.domain.control.AttendanceRegistry;
+import software.ulpgc.architecture.domain.control.AttendanceRegistry.Decision;
 import software.ulpgc.architecture.domain.control.ChangeLog;
 import software.ulpgc.architecture.domain.control.EmployeeAuthenticator;
 import software.ulpgc.architecture.domain.control.EmployeeDirectory;
 import software.ulpgc.architecture.domain.control.ScoreBoard;
 import software.ulpgc.architecture.domain.control.scoring.ScoringPolicy;
+import software.ulpgc.architecture.model.AttendanceRecord;
 import software.ulpgc.architecture.model.EmployeeDetails;
 import software.ulpgc.architecture.model.Level;
+import software.ulpgc.common.error.InvalidDataException;
 import software.ulpgc.common.http.Request;
 import software.ulpgc.common.http.Response;
 import software.ulpgc.common.http.RestServer;
 
+import java.time.Instant;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
@@ -30,6 +35,7 @@ import static software.ulpgc.common.http.Response.*;
  * POST   /employees/{id}/authenticate   -> {pin} => {valid, employee}    (tracking-service, employee-console)
  * GET    /employees/{id}/attendance     -> attendance history            (employee-console, employee-admin)
  * GET    /employees/{id}/score          -> points, level and detail      (employee-console, employee-admin)
+ * POST   /employees/{id}/attendance/check -> {type, ts} => {accepted, message}   (tracking-service)
  * GET    /changes                       -> modifications, newest first   (employee-admin)
  * GET    /ranking                       -> ranking by points             (employee-admin, employee-console)
  * GET    /scoring                       -> points and level rules        (employee-console)
@@ -47,6 +53,9 @@ public class EmployeeApi {
     record PinRequest(String pin) {
     }
 
+    record CheckRequest(AttendanceRecord.Type type, Instant ts) {
+    }
+
     record LevelInfo(String label, int minPoints) {
     }
 
@@ -57,15 +66,17 @@ public class EmployeeApi {
     private final EmployeeDirectory directory;
     private final EmployeeAuthenticator authenticator;
     private final AttendanceHistory history;
+    private final AttendanceRegistry registry;
     private final ScoreBoard scoreBoard;
     private final ChangeLog changes;
     private final ScoringInfo scoring;
 
     public EmployeeApi(EmployeeDirectory directory, EmployeeAuthenticator authenticator, AttendanceHistory history,
-                       ScoreBoard scoreBoard, ChangeLog changes, ScoringPolicy policy) {
+                       AttendanceRegistry registry, ScoreBoard scoreBoard, ChangeLog changes, ScoringPolicy policy) {
         this.directory = directory;
         this.authenticator = authenticator;
         this.history = history;
+        this.registry = registry;
         this.scoreBoard = scoreBoard;
         this.changes = changes;
         this.scoring = new ScoringInfo(policy,
@@ -101,9 +112,10 @@ public class EmployeeApi {
               .get("/scoring", r -> ok(scoring));
     }
 
-    /** Change log. */
+    /** Check of a record before publishing it and change log. */
     private void registerSupervisionRoutes(RestServer server) {
-        server.get("/changes", r -> ok(changes.latest()));
+        server.post("/employees/{id}/attendance/check", this::check)
+              .get("/changes", r -> ok(changes.latest()));
     }
 
     private Response create(Request r) {
@@ -119,6 +131,13 @@ public class EmployeeApi {
     private Response delete(Request r) {
         directory.delete(r.param("id"));
         return noContent();
+    }
+
+    private Response check(Request r) {
+        CheckRequest request = r.bodyAs(CheckRequest.class);
+        if (request.type() == null || request.ts() == null) throw new InvalidDataException("Indica el tipo y la hora del fichaje");
+        Decision decision = registry.check(new AttendanceRecord(r.param("id"), "", "", request.ts(), request.type()));
+        return ok(Map.of("accepted", decision.accepted(), "message", decision.message()));
     }
 
     private Response authenticate(Request r) {

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import software.ulpgc.architecture.domain.control.AttendanceRegistry;
 import software.ulpgc.architecture.domain.control.AttendanceRegistry.Result;
 import software.ulpgc.architecture.control.InMemoryStore;
+import software.ulpgc.architecture.control.BaseWorkPlanner;
 import software.ulpgc.architecture.model.AttendanceRecord;
 import software.ulpgc.architecture.model.Employee;
 import software.ulpgc.common.contract.AttendanceMessage;
@@ -11,14 +12,18 @@ import software.ulpgc.common.contract.AttendanceType;
 import software.ulpgc.common.error.InvalidDataException;
 import software.ulpgc.common.json.Json;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class AttendanceMessageHandlerTest {
     private final InMemoryStore store = new InMemoryStore();
-    private final AttendanceMessageHandler handler = new AttendanceMessageHandler(new AttendanceRegistry(store, store));
+    private final AttendanceMessageHandler handler = new AttendanceMessageHandler(new AttendanceRegistry(store, store,
+            new BaseWorkPlanner(),
+            Clock.fixed(Instant.parse("2026-11-03T00:00:00Z"), ZoneOffset.UTC)));
 
     @Test
     void un_mensaje_del_contrato_se_guarda_como_fichaje() {

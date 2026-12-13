@@ -25,12 +25,18 @@ public class AttendanceMessageHandler {
         AttendanceMessage message = Json.<AttendanceMessage>read(json, AttendanceMessage.class).requireComplete();
         AttendanceRecord record = toRecord(message);
         Result result = registry.register(record);
+        log(result, record);
+        return result;
+    }
+
+    private static void log(Result result, AttendanceRecord record) {
         switch (result) {
             case REGISTERED -> log.info("Fichaje registrado: {}", record);
             case UNKNOWN_EMPLOYEE -> log.warn("Fichaje descartado (empleado desconocido): {}", record);
+            case DUPLICATE_ENTRY -> log.warn("Fichaje descartado (ya hay una entrada abierta): {}", record);
+            case OUT_OF_PERIOD -> log.warn("Fichaje descartado (fecha fuera de periodo): {}", record);
             case NO_OPEN_ENTRY -> log.warn("Salida sin entrada abierta que cerrar: {}", record);
         }
-        return result;
     }
 
     static AttendanceRecord toRecord(AttendanceMessage m) {

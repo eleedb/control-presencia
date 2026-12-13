@@ -73,7 +73,7 @@ public class Main {
         EmployeeAuthenticator authenticator = new EmployeeAuthenticator(employees, pins);
         WorkPlanner planner = new WorkPlanner(assignments, schedules, groups, incidents, new WeekdayCalendar());
         ScoreCalculator calculator = ScoreCalculator.standard(policy, ZoneId.systemDefault());
-        AttendanceRegistry registry = new AttendanceRegistry(employees, attendance);
+        AttendanceRegistry registry = new AttendanceRegistry(employees, attendance, planner, clock);
         AttendanceHistory history = new AttendanceHistory(employees, attendance);
         ScoreBoard scoreBoard = new ScoreBoard(employees, attendance, planner, calculator, clock);
         ScheduleCatalog scheduleCatalog = new ScheduleCatalog(schedules, assignments, changes);
@@ -83,7 +83,7 @@ public class Main {
         createSampleEmployee(directory);
 
         RestServer server = startServer(config,
-                new EmployeeApi(directory, authenticator, history, scoreBoard, changes, policy),
+                new EmployeeApi(directory, authenticator, history, registry, scoreBoard, changes, policy),
                 new ScheduleApi(scheduleCatalog, groupCatalog, assignmentCatalog));
         ActiveMQAttendanceListener listener = listenForAttendance(config, registry);
         closeOnShutdown(listener, server);

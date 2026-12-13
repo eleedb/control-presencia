@@ -42,7 +42,7 @@ class EmployeeApiTest {
         EmployeeDirectory directory = new EmployeeDirectory(store, pins, store, new ChangeLog(new InMemoryChanges(), clock), clock);
         ScoreBoard scoreBoard = new ScoreBoard(store, store, new BaseWorkPlanner(),
                 ScoreCalculator.standard(ScoringPolicy.standard(), ZoneOffset.UTC), clock);
-        new EmployeeApi(directory, new EmployeeAuthenticator(store, pins), new AttendanceHistory(store, store), scoreBoard, null, ScoringPolicy.standard()).register(server);
+        new EmployeeApi(directory, new EmployeeAuthenticator(store, pins), new AttendanceHistory(store, store), null, scoreBoard, null, ScoringPolicy.standard()).register(server);
         server.start();
         client = new RestClient("http://localhost:" + server.port());
     }
