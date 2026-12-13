@@ -49,6 +49,12 @@ public class HttpEmployeeClient implements EmployeeManagement, EmployeeAuthentic
     }
 
     @Override
+    public List<Change> changes() {
+        Change[] changes = client.get("/changes", Change[].class);
+        return changes == null ? List.of() : List.of(changes);
+    }
+
+    @Override
     public Optional<Employee> authenticate(String id, String pin) {
         Authentication a = client.post("/employees/" + encode(id) + "/authenticate", Map.of("pin", pin), Authentication.class);
         return a.valid() ? Optional.ofNullable(a.employee()) : Optional.empty();

@@ -40,6 +40,7 @@ public class EmployeeAdminWindow {
         AssignmentsTab assignmentsTab = new AssignmentsTab(assignments, schedules, employees, groups, status);
         IncidentsTab incidentsTab = new IncidentsTab(incidents, employees, status);
         PresenceTab presenceTab = new PresenceTab(attendance, employees, status);
+        ChangesTab changesTab = new ChangesTab(employees, status);
 
         addTab("Empleados", employeesTab, employeesTab::reload);
         addTab("Horarios", schedulesTab, schedulesTab::reload);
@@ -48,6 +49,7 @@ public class EmployeeAdminWindow {
         addTab("Incidencias", incidentsTab, incidentsTab::reload);
         addTab("Presencia", presenceTab, presenceTab::reload);
         addTab("Ranking", rankingTab(), this::reloadRanking);
+        addTab("Cambios", changesTab, changesTab::reload);
     }
 
     public void show() {

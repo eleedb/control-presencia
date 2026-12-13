@@ -1,5 +1,6 @@
 package software.ulpgc.employee.client.ports;
 
+import software.ulpgc.employee.client.model.Change;
 import software.ulpgc.employee.client.model.Employee;
 import software.ulpgc.employee.client.model.EmployeeForm;
 
@@ -14,4 +15,7 @@ public interface EmployeeManagement {
     Employee update(EmployeeForm form);
 
     void delete(String id);
+
+    /** Modifications of employees and schedules, newest first. */
+    List<Change> changes();
 }
