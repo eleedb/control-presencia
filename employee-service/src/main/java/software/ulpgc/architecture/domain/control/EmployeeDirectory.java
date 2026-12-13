@@ -1,5 +1,6 @@
 package software.ulpgc.architecture.domain.control;
 
+import software.ulpgc.architecture.model.Change.Entity;
 import software.ulpgc.architecture.model.Employee;
 import software.ulpgc.architecture.model.EmployeeDetails;
 import software.ulpgc.architecture.ports.AttendanceRepository;
@@ -21,13 +22,15 @@ public class EmployeeDirectory {
     private final EmployeeRepository employees;
     private final PinCredentials pins;
     private final AttendanceRepository attendance;
+    private final ChangeLog changes;
     private final Clock clock;
 
     public EmployeeDirectory(EmployeeRepository employees, PinCredentials pins,
-                             AttendanceRepository attendance, Clock clock) {
+                             AttendanceRepository attendance, ChangeLog changes, Clock clock) {
         this.employees = employees;
         this.pins = pins;
         this.attendance = attendance;
+        this.changes = changes;
         this.clock = clock;
     }
 
@@ -48,6 +51,7 @@ public class EmployeeDirectory {
         String pinHash = pins.hash(employee.id(), pin);
 
         saveEmployee(employee, pinHash);
+        changes.created(Entity.EMPLOYEE, employee.id(), describe(employee));
         return employee;
     }
 
@@ -65,6 +69,8 @@ public class EmployeeDirectory {
 
         employees.save(updated);
         pinHash.ifPresent(hash -> pins.save(id, hash));
+        changes.updated(Entity.EMPLOYEE, id, describe(current), describe(updated));
+        if (pinHash.isPresent()) changes.updated(Entity.EMPLOYEE, id, "PIN anterior", "PIN nuevo");
         return updated;
     }
 
@@ -75,13 +81,19 @@ public class EmployeeDirectory {
 
     /** Deletes the employee, their credentials and their attendance history. */
     public void delete(String id) {
-        get(id);
+        Employee current = get(id);
         employees.delete(id);
         pins.delete(id);
         attendance.deleteByEmployee(id);
+        changes.deleted(Entity.EMPLOYEE, id, describe(current));
     }
 
     private static NotFoundException notFound(String id) {
         return new NotFoundException("Empleado no encontrado: " + id);
+    }
+
+    /** Data of the employee for the change log. */
+    private static String describe(Employee e) {
+        return e.fullName() + ", " + e.job() + ", " + e.startTime() + "-" + e.endTime() + (e.active() ? ", activo" : ", inactivo");
     }
 }

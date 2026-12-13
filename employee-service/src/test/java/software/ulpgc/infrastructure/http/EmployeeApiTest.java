@@ -9,7 +9,9 @@ import software.ulpgc.architecture.domain.control.ScoreBoard;
 import software.ulpgc.architecture.domain.control.EmployeeAuthenticator;
 import software.ulpgc.architecture.domain.control.EmployeeDirectory;
 import software.ulpgc.architecture.domain.control.PinCredentials;
+import software.ulpgc.architecture.control.InMemoryChanges;
 import software.ulpgc.architecture.control.InMemoryStore;
+import software.ulpgc.architecture.domain.control.ChangeLog;
 import software.ulpgc.architecture.domain.control.scoring.ScoreCalculator;
 import software.ulpgc.architecture.domain.control.scoring.ScoringPolicy;
 import software.ulpgc.architecture.domain.control.scoring.WeekdayCalendar;
@@ -37,10 +39,10 @@ class EmployeeApiTest {
         InMemoryStore store = new InMemoryStore();
         Clock clock = Clock.systemUTC();
         PinCredentials pins = new PinCredentials(store, new Sha256PinHasher());
-        EmployeeDirectory directory = new EmployeeDirectory(store, pins, store, clock);
+        EmployeeDirectory directory = new EmployeeDirectory(store, pins, store, new ChangeLog(new InMemoryChanges(), clock), clock);
         ScoreBoard scoreBoard = new ScoreBoard(store, store,
                 ScoreCalculator.standard(ScoringPolicy.standard(), new WeekdayCalendar(), ZoneOffset.UTC), clock);
-        new EmployeeApi(directory, new EmployeeAuthenticator(store, pins), new AttendanceHistory(store, store), scoreBoard, ScoringPolicy.standard()).register(server);
+        new EmployeeApi(directory, new EmployeeAuthenticator(store, pins), new AttendanceHistory(store, store), scoreBoard, null, ScoringPolicy.standard()).register(server);
         server.start();
         client = new RestClient("http://localhost:" + server.port());
     }

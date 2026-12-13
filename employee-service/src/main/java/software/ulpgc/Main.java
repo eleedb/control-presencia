@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.ulpgc.architecture.domain.control.AttendanceHistory;
 import software.ulpgc.architecture.domain.control.AttendanceRegistry;
+import software.ulpgc.architecture.domain.control.ChangeLog;
 import software.ulpgc.architecture.domain.control.EmployeeAuthenticator;
 import software.ulpgc.architecture.domain.control.EmployeeDirectory;
 import software.ulpgc.architecture.domain.control.PinCredentials;
@@ -25,10 +26,12 @@ import software.ulpgc.infrastructure.messaging.ActiveMQAttendanceListener;
 import software.ulpgc.infrastructure.messaging.AttendanceMessageHandler;
 import software.ulpgc.infrastructure.persistence.EmployeeSchema;
 import software.ulpgc.infrastructure.persistence.SqliteAttendanceRepository;
+import software.ulpgc.infrastructure.persistence.SqliteChangeRepository;
 import software.ulpgc.infrastructure.persistence.SqliteCredentialRepository;
 import software.ulpgc.infrastructure.persistence.SqliteEmployeeRepository;
 
 import javax.jms.JMSException;
+import java.io.IOException;
 import java.time.Clock;
 import java.time.ZoneId;
 
@@ -47,8 +50,9 @@ public class Main {
         Database database = EmployeeSchema.open(config.databaseFile());
         EmployeeRepository employees = new SqliteEmployeeRepository(database);
         AttendanceRepository attendance = new SqliteAttendanceRepository(database);
+        ChangeLog changes = new ChangeLog(new SqliteChangeRepository(database), clock);
         PinCredentials pins = new PinCredentials(new SqliteCredentialRepository(database), new Sha256PinHasher());
-        EmployeeDirectory directory = new EmployeeDirectory(employees, pins, attendance, clock);
+        EmployeeDirectory directory = new EmployeeDirectory(employees, pins, attendance, changes, clock);
         EmployeeAuthenticator authenticator = new EmployeeAuthenticator(employees, pins);
         ScoreCalculator calculator = ScoreCalculator.standard(policy, new WeekdayCalendar(), ZoneId.systemDefault());
         AttendanceRegistry registry = new AttendanceRegistry(employees, attendance);
@@ -57,15 +61,30 @@ public class Main {
 
         createSampleEmployee(directory);
 
+        RestServer server = startServer(config,
+                new EmployeeApi(directory, authenticator, history, scoreBoard, changes, policy));
+        ActiveMQAttendanceListener listener = listenForAttendance(config, registry);
+        closeOnShutdown(listener, server);
+    }
+
+    private static RestServer startServer(EmployeeServiceConfiguration config, EmployeeApi employeeApi) throws IOException {
         RestServer server = new RestServer(config.port());
-        new EmployeeApi(directory, authenticator, history, scoreBoard, policy).register(server);
+        employeeApi.register(server);
         server.start();
         log.info("employee-service escuchando en http://localhost:{}/employees", config.port());
+        return server;
+    }
 
+    private static ActiveMQAttendanceListener listenForAttendance(EmployeeServiceConfiguration config,
+                                                                  AttendanceRegistry registry) {
         ActiveMQAttendanceListener listener = new ActiveMQAttendanceListener(config.brokerUrl(),
                 config.brokerEntriesQueue(), config.brokerExitsQueue(),
                 new AttendanceMessageHandler(registry));
         Thread.ofVirtual().start(() -> startListener(listener)); // with failover it waits until the broker is available
+        return listener;
+    }
+
+    private static void closeOnShutdown(ActiveMQAttendanceListener listener, RestServer server) {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             closeListener(listener);
             server.stop();
