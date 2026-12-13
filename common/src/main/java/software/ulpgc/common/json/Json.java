@@ -13,6 +13,7 @@ import java.lang.reflect.Type;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.function.Function;
 
@@ -24,6 +25,7 @@ public final class Json {
     private static final Gson GSON = new GsonBuilder()
             .registerTypeAdapter(Instant.class, new Iso<>(Instant::parse))
             .registerTypeAdapter(LocalDate.class, new Iso<>(LocalDate::parse))
+            .registerTypeAdapter(LocalDateTime.class, new Iso<>(LocalDateTime::parse))
             .registerTypeAdapter(LocalTime.class, new Iso<>(LocalTime::parse))
             .registerTypeAdapter(Duration.class, new Iso<>(Duration::parse))
             .create();
