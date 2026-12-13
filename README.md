@@ -1,6 +1,9 @@
 # Control de asistencia
 
-Sistema de control de presencia por códigos QR, dividido en servicios.
+Sistema de **control de presencia con horarios**. Se define qué horario tiene cada empleado (turno corrido, partido,
+rotatorio o de noche), cada uno ficha su entrada y su salida con el móvil, y el sistema compara lo trabajado con lo
+esperado: quién estuvo presente, quién faltó, quién llegó tarde y cuántas horas hizo. Está dividido en servicios que se
+comunican por HTTP y por ActiveMQ.
 
 ```
  building-admin ──HTTP──► building-service (:8081) ◄──HTTP── ┐
@@ -15,12 +18,34 @@ Sistema de control de presencia por códigos QR, dividido en servicios.
 |---|---|
 | **building-service** | API REST de edificios (SQLite `buildings.db`). Le dice al tracking-service si un edificio es válido (existe y está activo). |
 | **building-admin** | Aplicación Swing del administrador para crear, editar, activar/desactivar y borrar edificios. |
-| **employee-service** | API REST de empleados (SQLite `employees.db`), valida id + PIN, **consume los fichajes de ActiveMQ**, guarda el historial y calcula **puntos, niveles y ranking**. |
-| **employee-admin** | Aplicación Swing del administrador/jefe: alta, edición y baja de empleados, ranking y detalle de asistencia de cada uno. |
+| **employee-service** | API REST de empleados (SQLite `employees.db`), valida id + PIN, gestiona **horarios, grupos, asignaciones e incidencias**, **consume los fichajes de ActiveMQ**, guarda el historial y calcula la **presencia**, las horas trabajadas y esperadas, los puntos y el ranking. |
+| **employee-admin** | Aplicación Swing del administrador/jefe, con una pestaña para cada cosa: **empleados, horarios, grupos, asignaciones, incidencias, presencia, ranking y cambios**. |
 | **employee-console** | Aplicación Swing del empleado: inicia sesión con id + PIN y ve sus puntos, su nivel, sus días, sus fichajes, el ranking y las reglas de puntuación. |
-| **tracking-service** | Muestra una ventana con dos QR (entrada y salida) que **cambian cada 30 s**. Al escanearlo se abre un formulario web en el móvil; el empleado pone su id y su PIN y el fichaje se publica en ActiveMQ. |
+| **tracking-service** | Muestra una ventana con dos QR (entrada y salida) que **cambian cada 30 s**. Al escanearlo se abre un formulario web en el móvil; el empleado pone su id y su PIN, se comprueba que el fichaje es válido y se publica en ActiveMQ. |
 | **common** | Librería compartida: servidor y cliente REST/JSON, errores de negocio, carga de configuración, SQLite con migraciones, contrato del mensaje de ActiveMQ y utilidades de Swing. |
-| **employee-client** | Librería compartida por employee-admin y employee-console: modelo, puertos, adaptador HTTP del employee-service y panel de puntuación. |
+| **employee-client** | Librería compartida por employee-admin y employee-console: modelo, puertos, adaptadores HTTP del employee-service y panel de puntuación. |
+
+## Capturas
+
+Hechas con los [datos de ejemplo](#horarios-y-empleados-de-ejemplo) y unos días de fichajes de prueba.
+
+**Registro de asistencia.** Ventana con los QR de entrada y salida:
+
+![Ventana con los códigos QR de entrada y salida](docs/captura-qr.png)
+
+Formulario que se abre al escanearlo, fichaje aceptado y fichaje rechazado con su motivo:
+
+![Formulario web: fichar entrada, entrada registrada y entrada duplicada](docs/captura-formulario.png)
+
+**Consulta de presencia** de un empleado en un periodo (pestaña *Presencia*):
+
+![Pestaña Presencia con los días de un empleado](docs/captura-presencia.png)
+
+**Definición de horarios** (pestaña *Horarios*) y a quién se aplican (pestaña *Asignaciones*):
+
+![Pestaña Horarios](docs/captura-horarios.png)
+
+![Pestaña Asignaciones](docs/captura-asignaciones.png)
 
 ## Arquitectura
 
@@ -65,6 +90,27 @@ Decisiones principales:
 Convención de idioma: el código (clases, métodos, enums) y los comentarios están en **inglés**; los textos que
 ve el usuario, en **español**.
 
+## Requisitos y dependencias
+
+| Herramienta | Versión | Para qué |
+|---|---|---|
+| JDK | **25** | Compilar y ejecutar (`maven.compiler.release` en el `pom.xml`) |
+| Maven | 3.9 (sirve el que trae IntelliJ) | Compilar los módulos y pasar los tests |
+| Docker Desktop | Con `docker compose` | Arrancar ActiveMQ (`apache/activemq-classic:5.18.3`) |
+
+Maven descarga solo las librerías. Las versiones están en el `pom.xml` raíz:
+
+| Librería | Versión | Para qué |
+|---|---|---|
+| Gson | 2.15.0 | JSON |
+| sqlite-jdbc | 3.50.3.0 | Bases de datos SQLite |
+| activemq-client | 5.18.3 | Publicar y consumir los fichajes |
+| ZXing `core` | 3.5.3 | Generar los QR |
+| SLF4J | 2.0.16 | Logs |
+| JUnit | 5.11.4 | Tests |
+
+El servidor y el cliente HTTP, y las ventanas (Swing), son los del propio JDK.
+
 ## Cómo arrancarlo
 
 1. **ActiveMQ** (con Docker Desktop abierto): `docker compose up -d`
@@ -99,6 +145,26 @@ módulo. Cualquier campo que falte toma su valor por defecto.
 | building-admin, employee-admin, employee-console | `building-service-url` / `employee-service-url` |
 
 Las bases de datos `.db` se crean en el directorio de trabajo con el que se lanza cada servicio.
+
+## Idea propia
+
+El control de presencia de un empleado con su horario es la base. A eso se le suman dos ideas propias:
+
+**1. Puntos, niveles y ranking.** Cada día suma o resta puntos según se cumpla el horario, y el empleado ve en su consola
+sus puntos, su nivel y su racha.
+
+- *Por qué encaja*: un control de asistencia normalmente solo sirve para señalar lo que se hace mal. Aquí también se
+  reconoce ser puntual, y el empleado tiene un motivo para fichar bien y mirar sus datos.
+- *Cómo se integra*: no hay que introducir nada más. Los puntos salen de los mismos fichajes, horarios e incidencias que
+  la presencia, así que respetan el turno de cada uno (partido, rotatorio o de noche) y no penalizan una ausencia justificada.
+
+**2. QR que cambian cada 30 segundos, firmados con HMAC.** Se ficha con el propio móvil, sin tarjetas ni lectores.
+
+- *Por qué encaja*: un registro de presencia solo vale si demuestra que la persona estaba allí. Un QR fijo se puede
+  fotografiar y usar desde casa; este caduca enseguida y no se puede calcular el siguiente sin el secreto.
+- *Cómo se integra*: el QR acredita el lugar y el momento, y el id con el PIN acreditan a la persona.
+
+Los detalles están en los dos apartados siguientes.
 
 ## Cómo funcionan los QR
 
@@ -164,8 +230,11 @@ tiene cada horario en **Asignaciones**. Para cada día se aplica (`WorkPlan`):
 3. si no hay ninguna, su hora de entrada y salida de lunes a viernes.
 
 Un empleado o grupo no puede tener dos asignaciones el mismo día, y no se puede borrar un horario o un grupo con
-asignaciones. Como siempre queda el horario base, ningún empleado puede quedarse sin horario. Las guardias de momento
-solo existen en el dominio: no se guardan ni afectan a los puntos.
+asignaciones.
+
+**Por qué no existe el error "horario no asignado"**: no puede darse. Todo empleado tiene una hora de entrada y de salida
+obligatorias (por defecto 08:00-14:00) que forman su horario base, y el paso 3 lo aplica siempre que no haya asignación o
+haya caducado. Así cualquier fichaje tiene un horario con el que compararse, y el caso se resuelve sin rechazar a nadie.
 
 ### El caso del hospital
 
@@ -209,8 +278,7 @@ pestaña **Asignaciones** de employee-admin.
   justificar) o *salida pendiente* (terminó el turno y falta la salida), con las horas trabajadas y las esperadas. Una
   salida olvidada no suma horas y, en el día de hoy, las esperadas cuentan hasta el momento de la consulta.
 - **Cambios** (`ChangeLog`, pestaña *Cambios*): altas, modificaciones y bajas de empleados, horarios, grupos y
-  asignaciones, con el valor anterior y el nuevo. El PIN nunca se escribe. No consta quién hizo el cambio, porque
-  employee-admin no tiene inicio de sesión.
+  asignaciones, con el valor anterior y el nuevo. El PIN nunca se escribe.
 
 ## Errores de fichaje
 
@@ -222,6 +290,9 @@ fichaje no es válido, el empleado ve el motivo en el móvil. `AttendanceRegistr
 | Entrada duplicada | Ya hay una entrada abierta. Si es de un turno de un día anterior se considera una salida olvidada y sí deja entrar. |
 | Salida sin entrada | No hay ninguna entrada abierta. |
 | Fecha fuera de periodo | El fichaje es anterior a la fecha de alta o futuro. También se aplica a incidencias, asignaciones y consultas. |
+| Persona inexistente | No hay ningún empleado con ese id. En el móvil se responde *"Identificador o PIN incorrectos"*, igual que con un PIN erróneo, para no revelar qué identificadores existen. |
+
+El error "horario no asignado" no aparece porque [no puede darse](#horarios): siempre queda el horario base.
 
 ## API REST
 
@@ -237,7 +308,143 @@ fichaje no es válido, el empleado ve el motivo en el móvil. `AttendanceRegistr
 Los errores se responden como `{"error": "mensaje"}` con 400 (datos no válidos), 404 (no existe),
 409 (conflicto, p. ej. id repetido) o 500 (error inesperado, que se registra en el log).
 
-## Tests
+### Ejemplos JSON
+
+Las fechas van como `2026-12-14`, las horas como `08:00` y los instantes en UTC (`2026-12-13T15:24:31Z`).
+
+**Crear un horario**: `POST /schedules` → `201` con el mismo horario. En `days` va el código del turno de cada día, o `-`
+si es libre. `type` es `WEEKLY` o `ROTATING`.
+
+```json
+{
+  "id": "TIENDA",
+  "name": "Tienda (turno partido)",
+  "type": "WEEKLY",
+  "shifts": [
+    {"code": "P", "name": "Partido", "slots": [
+      {"start": "10:00", "end": "14:00"},
+      {"start": "17:00", "end": "20:00"}
+    ]}
+  ],
+  "days": ["P", "P", "P", "P", "P", "-", "-"]
+}
+```
+
+Si se repite, responde `409`:
+
+```json
+{"error": "Ya existe un horario con id TIENDA"}
+```
+
+**Crear una asignación**: `POST /assignments`. `assignee.type` es `EMPLOYEE` o `GROUP`, y sin `to` no tiene fecha de fin.
+
+```json
+{
+  "scheduleId": "TIENDA",
+  "assignee": {"type": "EMPLOYEE", "id": "E001"},
+  "from": "2026-12-14",
+  "to": "2026-12-31"
+}
+```
+
+Respuesta `201`, con el id generado (`409` si ya tiene un horario en esas fechas):
+
+```json
+{
+  "id": "a572473b-49e5-498f-8fe6-c5cc0882b3d9",
+  "scheduleId": "TIENDA",
+  "assignee": {"type": "EMPLOYEE", "id": "E001"},
+  "from": "2026-12-14",
+  "to": "2026-12-31"
+}
+```
+
+**Comprobar un fichaje**: `POST /employees/HOS2/attendance/check`. No guarda nada. `type` es `IN` o `OUT`.
+
+```json
+{"type": "IN", "ts": "2026-12-13T15:24:31Z"}
+```
+
+Respuesta `200`. Si es válido, `accepted` es `true` y `message` está vacío:
+
+```json
+{
+  "accepted": false,
+  "message": "Ya tienes una entrada abierta desde las 15:24 del 13/12/2026. Ficha la salida antes de volver a entrar."
+}
+```
+
+**Consultar la presencia**: `GET /employees/OFI1/presence?from=2026-12-03&to=2026-12-03`, sin cuerpo. Respuesta `200`:
+
+```json
+{
+  "fullName": "Carlos Pérez",
+  "present": 1,
+  "absent": 0,
+  "pendingExit": 0,
+  "workedMinutes": 378,
+  "expectedMinutes": 420,
+  "days": [
+    {
+      "date": "2026-12-03",
+      "entry": "08:47",
+      "exit": "15:05",
+      "status": "LATE",
+      "points": -2,
+      "events": [
+        "Retraso de 47 min (-8)",
+        "Salida a su hora (+5)",
+        "Horas extra después de las 15:00: 5 min (+1)"
+      ],
+      "presence": "PRESENT",
+      "workedMinutes": 378,
+      "expectedMinutes": 420
+    }
+  ]
+}
+```
+
+`presence` es `PRESENT`, `ABSENT` o `PENDING_EXIT`. Si no hay entrada o salida, ese campo no aparece.
+
+**Crear una incidencia**: `POST /incidents`. `type` es `HOLIDAYS`, `SICK_LEAVE`, `PERMIT`, `MISSING_RECORD` u `OTHER`. Para
+días completos va de medianoche a medianoche; este ejemplo es el día 7 entero.
+
+```json
+{
+  "employeeId": "OFI1",
+  "type": "HOLIDAYS",
+  "justified": true,
+  "start": "2026-12-07T00:00",
+  "end": "2026-12-08T00:00",
+  "notes": "Día de asuntos propios"
+}
+```
+
+Respuesta `201` con los mismos datos y su `id`. Si el empleado no existe, `400`:
+
+```json
+{"error": "No existe el empleado NADIE"}
+```
+
+## Verificación
+
+### Comprobaciones manuales
+
+Hechas el 13/12/2026 con los servicios y ActiveMQ en marcha, enviando el formulario web que abre el QR. `HOS2` tenía ese día
+turno de 15:00 a 22:00.
+
+| Comprobación | Qué se hace | Resultado |
+|---|---|---|
+| Fichaje correcto | Entrada y después salida de `E001` | *"Entrada registrada"* y *"Salida registrada"*. Los dos fichajes aparecen en su historial. |
+| Retraso visible en Presencia | Entrada de `HOS2` a las 15:24 | En *Presencia*, el día sale como *Presente* con el detalle *"Retraso de 24 min (-4)"*. |
+| Entrada duplicada | Otra entrada de `HOS2` sin haber salido | *"Ya tienes una entrada abierta desde las 15:24 del 13/12/2026. Ficha la salida antes de volver a entrar."* |
+| Salida sin entrada | Salida de `E001` cuando ya había salido | *"No tienes ninguna entrada abierta. Ficha primero la entrada."* |
+| Persona inexistente | Entrada con el id `NADIE` | *"Identificador o PIN incorrectos."* La API (`attendance/check`) responde *"No existe el empleado NADIE."* |
+| PIN incorrecto | Entrada de `HOS2` con el PIN 0000 | *"Identificador o PIN incorrectos."* |
+| Fecha fuera de periodo | `attendance/check` con una fecha anterior al alta | *"La fecha del fichaje está fuera de periodo: tu alta es del 13/12/2026."* |
+| Persistencia | Parar el employee-service y volver a arrancarlo con una entrada abierta | Empleados, horarios, grupos, asignaciones, incidencias, cambios, ranking, presencia y fichajes son idénticos, y la salida pendiente se puede fichar después. |
+
+### Tests automáticos
 
 `mvn test` desde la raíz ejecuta los 134 tests:
 
@@ -250,5 +457,15 @@ Los errores se responden como `{"error": "mensaje"}` con 400 (datos no válidos)
 | employee-admin | Formularios de horarios, grupos, asignaciones e incidencias |
 | employee-client | El cliente entiende el JSON del employee-service; la pantalla de reglas refleja los valores recibidos |
 
-Pendiente (fuera del alcance de esta revisión): la seguridad de las APIs (autenticación entre servicios,
-límite de intentos en `/authenticate`, hash lento para el PIN y HTTPS).
+## Límites conocidos
+
+- **Guardias**: `OnCallDuty` solo existe en el modelo. No se guardan, no tienen pantalla ni afectan a la presencia o a los
+  puntos. El trabajo de 24 horas se cubre con [turnos rotatorios](#el-caso-del-hospital).
+- **Cambios sin autor**: el registro de cambios dice qué cambió y cuándo, pero no quién lo hizo, porque employee-admin no
+  tiene inicio de sesión.
+- **Seguridad**: las APIs no piden autenticación y usan HTTP sin cifrar, `/authenticate` no limita los intentos (el
+  formulario web sí, a 5), el PIN se guarda con un hash rápido (SHA-256) y el secreto de los QR está en `configuration.json`.
+  Está pensado para una red local de confianza.
+- **Fichajes olvidados**: no se puede añadir ni corregir un fichaje a mano. Se deja constancia con una incidencia de tipo
+  *Fichaje olvidado*.
+- **Festivos**: no hay un calendario de festivos. Se registran como incidencia justificada de cada empleado.
