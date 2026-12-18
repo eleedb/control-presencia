@@ -31,7 +31,7 @@ public class IncidentsTab implements TabContent<Incident> {
     }
 
     @Override
-    public Editor<Incident> editor(Incident incident) {
+    public Form<Incident> form(Incident incident) {
         return new IncidentEditor(incident, employeeOptions);
     }
 }

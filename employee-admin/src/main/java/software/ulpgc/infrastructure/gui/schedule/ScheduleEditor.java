@@ -14,7 +14,8 @@ import java.util.List;
  * Form of a schedule: its data, a table with its shifts and the shift of each day of the cycle, written
  * as codes separated by spaces ({@code M M M M M - -}). The service checks that everything fits together.
  */
-class ScheduleEditor extends Editor<Schedule> {
+class ScheduleEditor implements Form<Schedule> {
+    private final JPanel panel = new JPanel(new BorderLayout(8, 8));
     private final JTextField id = new JTextField(8);
     private final JTextField name = new JTextField(20);
     private final JComboBox<Schedule.Type> type = new JComboBox<>(Schedule.Type.values());
@@ -24,7 +25,6 @@ class ScheduleEditor extends Editor<Schedule> {
 
     /** @param schedule the schedule to edit, or null for a new one */
     ScheduleEditor(Schedule schedule) {
-        super(new BorderLayout(8, 8));
         if (schedule == null) {
             shifts.addRow(new Object[]{"M", "Mañana", "08:00-14:00"});
         } else {
@@ -39,13 +39,18 @@ class ScheduleEditor extends Editor<Schedule> {
     }
 
     private void addPanels() {
-        add(dataPanel(), BorderLayout.NORTH);
-        add(shiftsPanel(), BorderLayout.CENTER);
-        add(daysPanel(), BorderLayout.SOUTH);
+        panel.add(dataPanel(), BorderLayout.NORTH);
+        panel.add(shiftsPanel(), BorderLayout.CENTER);
+        panel.add(daysPanel(), BorderLayout.SOUTH);
     }
 
     @Override
-    Schedule value() {
+    public JComponent panel() {
+        return panel;
+    }
+
+    @Override
+    public Schedule value() {
         if (shiftTable.isEditing()) shiftTable.getCellEditor().stopCellEditing(); // keeps what is being typed
         return new Schedule(id.getText().trim(), name.getText().trim(), (Schedule.Type) type.getSelectedItem(),
                 shifts(), List.of(days.getText().trim().split("\\s+")));
@@ -63,30 +68,30 @@ class ScheduleEditor extends Editor<Schedule> {
     }
 
     private JPanel dataPanel() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        addField(panel, "Identificador:", id);
-        addField(panel, "Nombre:", name);
-        addField(panel, "Tipo:", type);
-        return panel;
+        JPanel section = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        Editor.addField(section, "Identificador:", id);
+        Editor.addField(section, "Nombre:", name);
+        Editor.addField(section, "Tipo:", type);
+        return section;
     }
 
     private JPanel shiftsPanel() {
         shiftTable.setRowHeight(24);
         shiftTable.setPreferredScrollableViewportSize(new Dimension(640, 120));
-        JPanel panel = new JPanel(new BorderLayout(4, 4));
-        panel.setBorder(BorderFactory.createTitledBorder("Turnos"));
-        panel.add(new JLabel("Partido: 08:00-14:00, 16:00-19:00   ·   Noche: 22:00-06:00 (termina al día siguiente)"), BorderLayout.NORTH);
-        panel.add(new JScrollPane(shiftTable), BorderLayout.CENTER);
-        panel.add(new Toolbar().button("Añadir turno", this::addShift).button("Quitar turno", this::removeShift), BorderLayout.SOUTH);
-        return panel;
+        JPanel section = new JPanel(new BorderLayout(4, 4));
+        section.setBorder(BorderFactory.createTitledBorder("Turnos"));
+        section.add(new JLabel("Partido: 08:00-14:00, 16:00-19:00   ·   Noche: 22:00-06:00 (termina al día siguiente)"), BorderLayout.NORTH);
+        section.add(new JScrollPane(shiftTable), BorderLayout.CENTER);
+        section.add(new Toolbar().button("Añadir turno", this::addShift).button("Quitar turno", this::removeShift), BorderLayout.SOUTH);
+        return section;
     }
 
     private JPanel daysPanel() {
-        JPanel panel = new JPanel(new BorderLayout(4, 4));
-        panel.setBorder(BorderFactory.createTitledBorder("Código del turno de cada día"));
-        panel.add(new JLabel("Separados por espacios, - es libre. Semanal: 7 días, de lunes a domingo. Rotatorio: los días del ciclo."), BorderLayout.NORTH);
-        panel.add(days, BorderLayout.CENTER);
-        return panel;
+        JPanel section = new JPanel(new BorderLayout(4, 4));
+        section.setBorder(BorderFactory.createTitledBorder("Código del turno de cada día"));
+        section.add(new JLabel("Separados por espacios, - es libre. Semanal: 7 días, de lunes a domingo. Rotatorio: los días del ciclo."), BorderLayout.NORTH);
+        section.add(days, BorderLayout.CENTER);
+        return section;
     }
 
     private void addShift() {
@@ -96,7 +101,7 @@ class ScheduleEditor extends Editor<Schedule> {
     private void removeShift() {
         int row = shiftTable.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona un turno de la tabla");
+            JOptionPane.showMessageDialog(panel, "Selecciona un turno de la tabla");
             return;
         }
         if (shiftTable.isEditing()) shiftTable.getCellEditor().cancelCellEditing();

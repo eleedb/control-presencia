@@ -11,21 +11,21 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /** Form of a group: its data and a check box for each employee. */
-class GroupEditor extends Editor<EmployeeGroup> {
+class GroupEditor implements Form<EmployeeGroup> {
+    private final JPanel panel = new JPanel(new BorderLayout(6, 6));
     private final JTextField id = new JTextField(8);
     private final JTextField name = new JTextField(18);
     private final Map<String, JCheckBox> members = new LinkedHashMap<>();
 
     /** @param group the group to edit, or null for a new one */
     GroupEditor(EmployeeGroup group, List<Employee> employees) {
-        super(new BorderLayout(6, 6));
         if (group != null) {
             id.setText(group.id());
             id.setEditable(false);
             name.setText(group.name());
         }
-        add(createDataPanel(), BorderLayout.NORTH);
-        add(createScrollPane(createMembersPanel(group, employees)), BorderLayout.CENTER);
+        panel.add(createDataPanel(), BorderLayout.NORTH);
+        panel.add(createScrollPane(createMembersPanel(group, employees)), BorderLayout.CENTER);
     }
 
     /** One check box for each employee, checked if they already belong to the group. */
@@ -49,13 +49,18 @@ class GroupEditor extends Editor<EmployeeGroup> {
 
     private JPanel createDataPanel() {
         JPanel data = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        addField(data, "Identificador:", id);
-        addField(data, "Nombre:", name);
+        Editor.addField(data, "Identificador:", id);
+        Editor.addField(data, "Nombre:", name);
         return data;
     }
 
     @Override
-    EmployeeGroup value() {
+    public JComponent panel() {
+        return panel;
+    }
+
+    @Override
+    public EmployeeGroup value() {
         return new EmployeeGroup(id.getText().trim(), name.getText().trim(), members.entrySet().stream()
                 .filter(m -> m.getValue().isSelected()).map(Map.Entry::getKey).collect(Collectors.toSet()));
     }

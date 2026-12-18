@@ -48,7 +48,7 @@ public class AssignmentsTab implements TabContent<ScheduleAssignment> {
     }
 
     @Override
-    public Editor<ScheduleAssignment> editor(ScheduleAssignment assignment) {
+    public Form<ScheduleAssignment> form(ScheduleAssignment assignment) {
         return new AssignmentEditor(assignment, scheduleOptions, assigneeOptions);
     }
 }

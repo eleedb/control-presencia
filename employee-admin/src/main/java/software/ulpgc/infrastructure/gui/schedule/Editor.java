@@ -8,21 +8,24 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.function.UnaryOperator;
 
-/** Form that creates or edits something. Its window stays open until the service accepts the data, so nothing typed is lost. */
-abstract class Editor<T> extends JPanel {
-    Editor(LayoutManager layout) {
-        super(layout);
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 8));
-    }
+/**
+ * Window that creates or edits something with a {@link Form}. It stays open until the service accepts
+ * the data, so nothing typed is lost.
+ */
+class Editor<T> {
+    private final Form<T> form;
 
-    /** What is in the form. It throws {@link InvalidDataException} if something is badly written. */
-    abstract T value();
+    Editor(Form<T> form) {
+        this.form = form;
+    }
 
     /** @param save sends the value to the service */
     void open(Component parent, String title, UnaryOperator<T> save, Runnable onSaved) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), title, Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        dialog.add(this, BorderLayout.CENTER);
+        JComponent panel = form.panel();
+        panel.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 8));
+        dialog.add(panel, BorderLayout.CENTER);
         dialog.add(new Toolbar(FlowLayout.RIGHT)
                 .button("Guardar", () -> save(dialog, save, onSaved))
                 .button("Cancelar", dialog::dispose), BorderLayout.SOUTH);
@@ -33,7 +36,7 @@ abstract class Editor<T> extends JPanel {
 
     private void save(JDialog dialog, UnaryOperator<T> save, Runnable onSaved) {
         try {
-            T data = value();
+            T data = form.value();
             BackgroundTask.run(dialog, () -> save.apply(data), saved -> {
                 dialog.dispose();
                 onSaved.run();
@@ -43,7 +46,7 @@ abstract class Editor<T> extends JPanel {
         }
     }
 
-    void addField(Container panel, String label, JComponent field) {
+    static void addField(Container panel, String label, JComponent field) {
         panel.add(new JLabel(label));
         panel.add(field);
     }

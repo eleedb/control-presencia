@@ -34,7 +34,7 @@ public class GroupsTab implements TabContent<EmployeeGroup> {
     }
 
     @Override
-    public Editor<EmployeeGroup> editor(EmployeeGroup group) {
+    public Form<EmployeeGroup> form(EmployeeGroup group) {
         return new GroupEditor(group, employeeList);
     }
 }

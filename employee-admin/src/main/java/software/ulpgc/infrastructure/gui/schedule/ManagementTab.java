@@ -31,7 +31,7 @@ public class ManagementTab<T> extends JPanel {
         table.setRowHeight(24);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(new Toolbar()
-                .button("Nuevo", () -> content.editor(null).open(this, "Nuevo", management::create, this::reload))
+                .button("Nuevo", () -> new Editor<>(content.form(null)).open(this, "Nuevo", management::create, this::reload))
                 .button("Editar", this::edit)
                 .button("Eliminar", this::delete)
                 .button("Recargar", this::reload), BorderLayout.NORTH);
@@ -54,7 +54,7 @@ public class ManagementTab<T> extends JPanel {
 
     private void edit() {
         T selected = selected();
-        if (selected != null) content.editor(selected).open(this, "Editar", management::update, this::reload);
+        if (selected != null) new Editor<>(content.form(selected)).open(this, "Editar", management::update, this::reload);
     }
 
     private void delete() {

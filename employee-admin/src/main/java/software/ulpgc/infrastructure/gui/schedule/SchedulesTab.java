@@ -18,7 +18,7 @@ public class SchedulesTab implements TabContent<Schedule> {
     }
 
     @Override
-    public Editor<Schedule> editor(Schedule schedule) {
+    public Form<Schedule> form(Schedule schedule) {
         return new ScheduleEditor(schedule);
     }
 

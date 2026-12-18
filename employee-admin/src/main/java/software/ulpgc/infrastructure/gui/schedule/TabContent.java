@@ -8,7 +8,7 @@ public interface TabContent<T> {
     Object[] row(T item);
 
     /** @param item the one to edit, or null for a new one */
-    Editor<T> editor(T item);
+    Form<T> form(T item);
 
     /** Reads what the rows and the form need besides the items (names of employees, for example). It runs in the background. */
     default void loadReferences() {
