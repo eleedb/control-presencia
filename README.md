@@ -3,16 +3,7 @@
 Sistema de **control de presencia con horarios**. Se define qué horario tiene cada empleado (turno corrido, partido,
 rotatorio o de noche), cada uno ficha su entrada y su salida con el móvil, y el sistema compara lo trabajado con lo
 esperado: quién estuvo presente, quién faltó, quién llegó tarde y cuántas horas hizo. Está dividido en servicios que se
-comunican por HTTP y por ActiveMQ.
-
-```
- building-admin ──HTTP──► building-service (:8081) ◄──HTTP── ┐
-                                                              │
- employee-admin ──HTTP──► employee-service (:8082) ◄──HTTP── tracking-service (:8080)
- employee-console ─HTTP─►        ▲                            │   ├─ ventana con QR de ENTRADA y SALIDA
-                                 │                            │   └─ formulario web que abre el QR
-                                 └── ActiveMQ (attendance.entries / attendance.exits) ◄┘
-```
+comunican por HTTP y por ActiveMQ (ver [Arquitectura](#arquitectura)).
 
 | Módulo | Qué hace |
 |---|---|
@@ -49,15 +40,75 @@ Formulario que se abre al escanearlo, fichaje aceptado y fichaje rechazado con s
 
 ## Arquitectura
 
-Cada módulo sigue una **arquitectura hexagonal (puertos y adaptadores)**:
+La arquitectura se explica en dos niveles: primero cómo se reparten y se comunican las piezas del sistema, y
+después cómo está organizado por dentro cada servicio.
+
+### Arquitectura de sistemas
+
+```
+ FRONTENDS                  BACKEND                                  BASES DE DATOS
+
+ building-admin ───[1]───► building-service (:8081) ──────────────► buildings.db (SQLite)
+ (Swing)                          ▲
+                                  │ [1] GET /buildings/{id}/validate
+                                  │
+ formulario web ───[3]───► tracking-service (:8080)
+ (móvil, HTML)             (ventana con QR de ENTRADA y SALIDA)
+                             │                   │
+   [2] POST .../authenticate │                   │ [4] publica AttendanceMessage
+   POST .../attendance/check │                   ▼
+                             │            ActiveMQ
+                             │            ├─ attendance.entries
+                             │            └─ attendance.exits
+                             ▼                   │
+ employee-admin ───[2]───► employee-service ◄────┘ [4] consume
+ employee-console ─[2]───► (:8082)        ────────────────────────► employees.db (SQLite)
+ (Swing)
+```
+
+| Flecha | Protocolo | Contrato |
+|---|---|---|
+| [1] → building-service | HTTP, REST/JSON | Endpoints de `/buildings` ([API REST](#api-rest), [Ejemplos JSON](#ejemplos-json)) |
+| [2] → employee-service | HTTP, REST/JSON | Endpoints de `/employees`, `/schedules`, `/groups`, `/assignments`, `/incidents`, `/ranking`, `/scoring`, `/changes` ([API REST](#api-rest), [Ejemplos JSON](#ejemplos-json)). Errores siempre como `{"error": "..."}` con 400/404/409/500 |
+| [3] móvil → tracking-service | HTTP, formulario HTML | El QR abre una URL con un código que cambia cada 30 s ([Cómo funcionan los QR](#cómo-funcionan-los-qr)) |
+| [4] tracking-service → ActiveMQ → employee-service | JMS (ActiveMQ), JSON | `AttendanceMessage` (`common/contract`): `ts`, `building {id, name}`, `employee {id, name, surname}`, `type` (`IN`/`OUT`). Las entradas van a `attendance.entries` y las salidas a `attendance.exits` |
+
+Cada servicio es dueño de su base de datos: nadie más la lee. Si el tracking-service necesita saber algo de un
+edificio o de un empleado, lo pregunta por HTTP al servicio que lo guarda. Los contratos compartidos
+(`AttendanceMessage`, errores de negocio, cliente/servidor REST) están en el módulo `common`.
+
+### Arquitectura interna
+
+Cada servicio sigue una **arquitectura hexagonal (puertos y adaptadores)**:
 
 - `architecture/model`: entidades y objetos de valor (records inmutables que se validan al construirse).
 - `architecture/control` o `architecture/domain`: casos de uso. Solo dependen de interfaces (`ports`).
 - `architecture/ports`: lo que el dominio necesita del exterior (repositorios, otros servicios, mensajería...).
-- `infrastructure`: implementaciones de los puertos (SQLite, HTTP, ActiveMQ, Swing).
+- `infrastructure`: adaptadores, es decir, implementaciones de los puertos (SQLite, HTTP, ActiveMQ, Swing).
 - `Main`: crea los objetos y los conecta (inyección de dependencias manual). No contiene lógica.
 
-![Diagrama UML de la arquitectura del sistema](docs/arquitectura.png)
+![Arquitectura interna (hexagonal) de los servicios](docs/arquitectura.png)
+
+**Puertos de entrada y de salida.** Los puertos de salida son las interfaces de `ports` que el dominio necesita
+(repositorios, otros servicios, publicar eventos). Como puertos de entrada se usan directamente los casos de uso
+(por ejemplo `EmployeeDirectory`, `AttendanceRegistry` o `RegisterPresenceUseCase`): los adaptadores de entrada
+(la API REST, el listener de ActiveMQ o el formulario web) reciben la petición, la traducen y llaman al caso de uso,
+sin lógica de negocio.
+
+Adaptadores concretos de cada servicio:
+
+| Servicio | Casos de uso | Adaptadores de entrada | Puertos de salida → adaptadores |
+|---|---|---|---|
+| building-service | `BuildingCatalog` | `BuildingApi` (REST) | `BuildingRepository` → `SqliteBuildingRepository` |
+| employee-service | `EmployeeDirectory`, `EmployeeAuthenticator`, `AttendanceRegistry`, `AttendanceHistory`, `ScoreBoard`, `ScheduleCatalog`, `GroupCatalog`, `AssignmentCatalog`, `IncidentCatalog`, `ChangeLog`... | `EmployeeApi`, `ScheduleApi` (REST); `ActiveMQAttendanceListener` + `AttendanceMessageHandler` (ActiveMQ) | `EmployeeRepository` → `SqliteEmployeeRepository`, `AttendanceRepository` → `SqliteAttendanceRepository`, `ScheduleRepository` → `SqliteScheduleRepository` (y el resto de repositorios SQLite); `PinHasher` → `Sha256PinHasher` |
+| tracking-service | `OpenFormUseCase`, `RegisterPresenceUseCase`, `AttendanceCodeGenerator` | `WebFormServer` + `FormController` (formulario web), `QrTerminalWindow` (Swing) | `EmployeeDirectory` → `HttpEmployeeDirectory`, `BuildingDirectory` → `HttpBuildingDirectory`, `EventPublisher` → `ActiveMQEventPublisher`, `FormSessionRepository` → `InMemoryFormSessionRepository`, `TokenGenerator` → `SecureTokenGenerator` |
+
+**Frontends.** Las aplicaciones Swing también separan la interfaz de la comunicación. `employee-client` define
+los puertos `EmployeeManagement`, `EmployeeAuthentication`, `AttendanceQueries` y `Management<T>`, y los
+implementan los adaptadores HTTP `HttpEmployeeClient` y `HttpManagementClient`. Las ventanas de employee-admin y
+employee-console solo conocen los puertos, así que el adaptador de comunicación se puede sustituir sin tocar la
+interfaz (solo `Main` crea el adaptador HTTP). building-admin hace lo mismo con el puerto `BuildingService` y el
+adaptador `HttpBuildingService`.
 
 Clases principales del modelo:
 
