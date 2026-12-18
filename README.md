@@ -136,6 +136,10 @@ Decisiones principales:
   entrada del empleado, que tiene que estar abierta, y una asistencia se reconstruye con su entrada y su salida.
   Una salida sin entrada abierta no se guarda: ActiveMQ la reintenta (por si su entrada aún no ha llegado) y al
   final la deja en `ActiveMQ.DLQ`.
+- **Composición en vez de herencia en las pestañas de gestión** de employee-admin: `ManagementTab<T>` es una
+  clase concreta con la tabla y los botones Nuevo, Editar, Eliminar y Recargar. Lo que cambia en cada pestaña
+  (columnas, cómo se ve una fila y qué formulario se abre) lo da un objeto de la interfaz `TabContent<T>`,
+  que implementan `SchedulesTab`, `GroupsTab`, `AssignmentsTab` e `IncidentsTab`.
 - **Logs con SLF4J** (`slf4j-simple`) en lugar de `System.out`.
 
 Convención de idioma: el código (clases, métodos, enums) y los comentarios están en **inglés**; los textos que

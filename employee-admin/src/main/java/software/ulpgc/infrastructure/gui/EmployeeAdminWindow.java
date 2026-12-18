@@ -12,6 +12,7 @@ import software.ulpgc.employee.client.ports.Management;
 import software.ulpgc.infrastructure.gui.schedule.AssignmentsTab;
 import software.ulpgc.infrastructure.gui.schedule.GroupsTab;
 import software.ulpgc.infrastructure.gui.schedule.IncidentsTab;
+import software.ulpgc.infrastructure.gui.schedule.ManagementTab;
 import software.ulpgc.infrastructure.gui.schedule.PresenceTab;
 import software.ulpgc.infrastructure.gui.schedule.SchedulesTab;
 
@@ -35,10 +36,11 @@ public class EmployeeAdminWindow {
                                Management<Incident> incidents) {
         this.attendance = attendance;
         EmployeesTab employeesTab = new EmployeesTab(employees, attendance, status);
-        SchedulesTab schedulesTab = new SchedulesTab(schedules, status);
-        GroupsTab groupsTab = new GroupsTab(groups, employees, status);
-        AssignmentsTab assignmentsTab = new AssignmentsTab(assignments, schedules, employees, groups, status);
-        IncidentsTab incidentsTab = new IncidentsTab(incidents, employees, status);
+        ManagementTab<Schedule> schedulesTab = new ManagementTab<>(schedules, new SchedulesTab(), status);
+        ManagementTab<EmployeeGroup> groupsTab = new ManagementTab<>(groups, new GroupsTab(employees), status);
+        ManagementTab<ScheduleAssignment> assignmentsTab =
+                new ManagementTab<>(assignments, new AssignmentsTab(schedules, employees, groups), status);
+        ManagementTab<Incident> incidentsTab = new ManagementTab<>(incidents, new IncidentsTab(employees), status);
         PresenceTab presenceTab = new PresenceTab(attendance, employees, status);
         ChangesTab changesTab = new ChangesTab(employees, status);
 
